@@ -1,4 +1,10 @@
 *.log
+*.exe
+/cf_*.txt
+/lh_out.txt
+/pinggy_out.txt
+/serveo_out.txt
+/database/database.sqlite
 .DS_Store
 .env
 .env.backup

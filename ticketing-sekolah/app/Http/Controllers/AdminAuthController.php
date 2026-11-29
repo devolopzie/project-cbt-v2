@@ -2,14 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AdminAuthController extends Controller
 {
     public function showLoginForm()
     {
-        return view('auth.login');
+        if (Auth::check() && Auth::user()->isAdmin()) {
+            return redirect()->route('dashboard');
+        }
+
+        $demoAccounts = User::with('department')
+            ->whereIn('role', ['super_admin', 'admin_divisi'])
+            ->orderByRaw("CASE WHEN role = 'super_admin' THEN 0 ELSE 1 END")
+            ->orderBy('department_id')
+            ->get();
+
+        return view('auth.login', compact('demoAccounts'));
     }
 
     public function login(Request $request)
@@ -21,20 +33,54 @@ class AdminAuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            
-            if (Auth::user()->role === 'admin_sarpras') {
+
+            if (Auth::user()->isAdmin()) {
                 return redirect()->intended('/dashboard');
-            } else {
-                Auth::logout();
-                return back()->withErrors([
-                    'email' => 'Anda tidak memiliki akses admin.',
-                ]);
             }
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'Akun Anda tidak memiliki hak akses panel admin.',
+            ]);
         }
 
         return back()->withErrors([
-            'email' => 'Email atau password salah.',
+            'email' => 'Email atau kata sandi salah.',
+        ])->onlyInput('email');
+    }
+
+    /**
+     * Quick Demo Switcher untuk memudahkan demo 4 role (Super Admin + 3 Admin Divisi).
+     */
+    public function demoLogin(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
         ]);
+
+        $allowedDemoEmails = [
+            'superadmin@wikrama.sch.id',
+            'sarpras@wikrama.sch.id',
+            'keamanan@wikrama.sch.id',
+            'kesiswaan@wikrama.sch.id',
+        ];
+
+        if (!in_array($request->email, $allowedDemoEmails, true)) {
+            return back()->withErrors(['email' => 'Akun demo tidak valid.']);
+        }
+
+        $user = User::where('email', $request->email)->first();
+        if (!$user || !$user->isAdmin()) {
+            return back()->withErrors(['email' => 'Akun demo belum tersedia. Jalankan php artisan db:seed terlebih dahulu.']);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('dashboard')->with('success', 'Berhasil masuk sebagai ' . $user->name . '.');
     }
 
     public function logout(Request $request)
@@ -51,6 +97,9 @@ class AdminAuthController extends Controller
         return view('auth.register');
     }
 
+    /**
+     * Registrasi publik hanya membuat akun warga (role = siswa), BUKAN admin.
+     */
     public function register(Request $request)
     {
         $validatedData = $request->validate([
@@ -67,15 +116,13 @@ class AdminAuthController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $user = \App\Models\User::create([
+        User::create([
             'name' => $validatedData['name'],
             'email' => $validatedData['email'],
-            'password' => \Illuminate\Support\Facades\Hash::make($validatedData['password']),
-            'role' => 'admin_sarpras', // default role for new registration
+            'password' => Hash::make($validatedData['password']),
+            'role' => 'siswa',
         ]);
 
-        Auth::login($user);
-
-        return redirect()->route('dashboard');
+        return redirect()->route('home')->with('success', 'Pendaftaran akun warga berhasil! Anda dapat memantau tiket melalui portal publik.');
     }
 }

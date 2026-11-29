@@ -14,5 +14,7 @@ class Warga extends Model
         'nomor_induk',
         'nama_lengkap',
         'posisi',
+        'phone_number',
+        'telegram_chat_id',
     ];
 }

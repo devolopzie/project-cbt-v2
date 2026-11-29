@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Dashboard') - Pusat Kendali Sarpras Sekolah</title>
+    <title>@yield('title', 'Admin Dashboard') - Helpdesk AI Terpadu Sekolah</title>
     
     <!-- Fonts: Plus Jakarta Sans & Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,9 +106,9 @@
                 </div>
                 <div>
                     <h1 class="font-display font-extrabold text-lg text-stone-900 dark:text-adm-text leading-tight tracking-tight">
-                        SARPRAS<span class="text-sage-500">.SEKOLAH</span>
+                        HELPDESK<span class="text-sage-500">.AI</span>
                     </h1>
-                    <p class="text-xs text-stone-600 dark:text-stone-300 font-medium">Panel Kendali Admin</p>
+                    <p class="text-xs text-stone-600 dark:text-stone-300 font-medium">Multi-Divisi Sekolah</p>
                 </div>
             </a>
         </div>
@@ -152,8 +152,14 @@
                     {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
                 </div>
                 <div class="overflow-hidden">
-                    <p class="text-xs sm:text-sm font-bold text-stone-900 dark:text-adm-text truncate">{{ auth()->user()->name ?? 'Admin Sarpras' }}</p>
-                    <p class="text-xs text-stone-500 dark:text-stone-400 font-medium truncate">Petugas Resmi</p>
+                    <p class="text-xs sm:text-sm font-bold text-stone-900 dark:text-adm-text truncate">{{ auth()->user()->name ?? 'Admin' }}</p>
+                    <p class="text-[11px] text-gold-500 dark:text-gold-400 font-semibold truncate">
+                        @if(auth()->user()?->isSuperAdmin())
+                            Super Admin (Semua Divisi)
+                        @else
+                            Divisi {{ auth()->user()?->department?->name ?? 'Unit' }}
+                        @endif
+                    </p>
                 </div>
             </div>
 

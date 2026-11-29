@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Analitik Sarana & Prasarana Sekolah')
+@section('title', 'Analitik Helpdesk Multi-Divisi')
 
 @section('content')
 
@@ -8,15 +8,15 @@
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
         <h2 class="text-2xl font-bold text-stone-900 dark:text-adm-text font-display flex items-center gap-2">
-            <span>Analitik Fasilitas & Sarpras</span>
+            <span>Analitik Helpdesk Multi-Divisi</span>
             <span class="text-lg">📊</span>
         </h2>
         <p class="text-stone-600 dark:text-stone-300 text-xs sm:text-sm mt-1">
-            Pemetaan kerusakan sarana, efektivitas penanganan teknisi, dan evaluasi aset sekolah.
+            Pemetaan laporan lintas divisi, tingkat penyelesaian, kepuasan pelapor, dan evaluasi aset sekolah.
         </p>
     </div>
 
-    <!-- Actions: Period Filter & Print -->
+    <!-- Actions: Period Filter & Export PDF (DomPDF) -->
     <div class="flex items-center gap-2.5">
         <form action="{{ route('statistik') }}" method="GET" class="flex items-center">
             <select name="filter" onchange="this.form.submit()" class="bg-white dark:bg-adm-sidebar border border-stone-300 dark:border-adm-border rounded-xl text-xs sm:text-sm px-3.5 py-2 focus:outline-none focus:border-sage-500 text-stone-800 dark:text-adm-text font-medium shadow-xs cursor-pointer">
@@ -25,10 +25,10 @@
                 <option value="year" {{ ($filter ?? '') == 'year' ? 'selected' : '' }}>📅 Tahun Ini</option>
             </select>
         </form>
-        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-adm-card hover:bg-stone-50 dark:hover:bg-adm-hover text-stone-700 dark:text-stone-300 border border-stone-300 dark:border-adm-border text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer" title="Cetak Ringkasan Laporan">
-            <i class="fas fa-print"></i>
-            <span class="hidden sm:inline">Cetak</span>
-        </button>
+        <a href="{{ route('dashboard.exportPdf', ['filter' => $filter ?? 'all']) }}" class="px-3.5 py-2 rounded-xl bg-sage-700 hover:bg-sage-600 text-cream border border-sage-600 text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors" title="Unduh Laporan PDF via DomPDF">
+            <i class="fas fa-file-pdf text-gold-400"></i>
+            <span class="hidden sm:inline">Export PDF</span>
+        </a>
     </div>
 </div>
 
@@ -267,6 +267,74 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Rekap Multi-Divisi, Kepuasan Pelapor & Inventaris Aset Sekolah -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8 mb-8">
+    <!-- Kepuasan Pelapor (ticket_feedbacks) -->
+    <div class="admin-card rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-stone-900 dark:text-adm-text text-sm sm:text-base flex items-center gap-2">
+                    <i class="fas fa-star text-gold-400"></i>
+                    <span>Kepuasan Pelapor</span>
+                </h3>
+                <span class="text-xs font-mono text-stone-500 dark:text-adm-muted">{{ $feedbackCount }} Ulasan</span>
+            </div>
+            <div class="flex items-baseline gap-2 my-3">
+                <span class="text-4xl font-extrabold text-gold-500 font-display">{{ number_format($feedbackAvg, 1) }}</span>
+                <span class="text-sm text-stone-500 dark:text-adm-muted">/ 5.0 Bintang</span>
+            </div>
+            <div class="flex items-center gap-1 text-gold-400 text-sm mb-3">
+                @for($star = 1; $star <= 5; $star++)
+                    <i class="{{ $star <= round($feedbackAvg) ? 'fas' : 'far' }} fa-star"></i>
+                @endfor
+            </div>
+        </div>
+        <p class="text-xs text-stone-500 dark:text-adm-muted">Dihitung langsung dari tabel <code>ticket_feedbacks</code> yang diisi warga di halaman lacak tiket.</p>
+    </div>
+
+    <!-- Distribusi per Divisi -->
+    <div class="admin-card rounded-2xl p-6">
+        <h3 class="font-bold text-stone-900 dark:text-adm-text text-sm sm:text-base flex items-center gap-2 mb-4">
+            <i class="fas fa-building-shield text-sage-500"></i>
+            <span>Distribusi per Divisi</span>
+        </h3>
+        <div class="space-y-3">
+            @forelse($departmentStats as $dept)
+            <div class="flex items-center justify-between p-3 rounded-xl bg-stone-50 dark:bg-[#141B15] border border-stone-200 dark:border-adm-border">
+                <div>
+                    <div class="text-xs font-bold text-stone-900 dark:text-adm-text">{{ $dept->name }}</div>
+                    <div class="text-[10px] font-mono text-stone-500 dark:text-adm-muted">{{ $dept->code }}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-sage-800 text-cream font-mono font-bold text-xs">{{ $dept->total_tickets }} Tiket</span>
+            </div>
+            @empty
+            <p class="text-xs text-stone-500 dark:text-adm-muted">Belum ada data divisi.</p>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- Rekap Aset Sekolah (school_assets) -->
+    <div class="admin-card rounded-2xl p-6">
+        <h3 class="font-bold text-stone-900 dark:text-adm-text text-sm sm:text-base flex items-center gap-2 mb-4">
+            <i class="fas fa-boxes-stacked text-sky-500"></i>
+            <span>Aset Sekolah Terpantau</span>
+        </h3>
+        <div class="space-y-2.5">
+            @forelse($assetSummary as $asset)
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-[#141B15] border border-stone-200 dark:border-adm-border">
+                <div class="min-w-0 pr-2">
+                    <div class="text-xs font-bold text-stone-900 dark:text-adm-text truncate">{{ $asset->name }}</div>
+                    <div class="text-[10px] text-stone-500 dark:text-adm-muted truncate">{{ $asset->asset_code }} • {{ $asset->location?->name ?? '-' }}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-950/60 text-gold-400 shrink-0">{{ $asset->sarpras_details_count }}x</span>
+            </div>
+            @empty
+            <p class="text-xs text-stone-500 dark:text-adm-muted">Belum ada data aset terdaftar.</p>
+            @endforelse
+        </div>
     </div>
 </div>
 

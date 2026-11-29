@@ -8,10 +8,7 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-// Route Webhook untuk integrasi dengan n8n
-Route::post('/webhook/tickets', [TicketWebhookController::class, 'store']);
-Route::post('/webhook/tickets/complete', [TicketWebhookController::class, 'complete']);
-
-// Route Native langsung untuk Fonnte (Bypass N8N)
+// Multi-Channel Webhook Native (Tanpa n8n)
+Route::post('/webhook/telegram', [TicketWebhookController::class, 'telegramWebhook']);
 Route::post('/webhook/fonnte', [TicketWebhookController::class, 'fonnteWebhook']);
-
+Route::post('/webhook/tickets/complete', [TicketWebhookController::class, 'complete']);

@@ -16,18 +16,12 @@ class TicketHistory extends Model
         'notes',
     ];
 
-    /**
-     * Relasi ke tiket
-     */
     public function ticket()
     {
-        return $this->belongsTo(Ticket::class, 'ticket_id');
+        return $this->belongsTo(Ticket::class);
     }
 
-    /**
-     * Relasi ke user yang melakukan aksi (action_by)
-     */
-    public function user()
+    public function actor()
     {
         return $this->belongsTo(User::class, 'action_by');
     }

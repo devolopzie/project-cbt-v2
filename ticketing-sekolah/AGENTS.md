@@ -45,3 +45,10 @@ php artisan boost:install
 
 Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
 </laravel-boost-guidelines>
+
+## Mandatory Post-Task Verification Habit
+Setiap selesai menulis kode, mengubah konfigurasi, atau menyelesaikan task:
+1. **Selalu verifikasi nyata apakah ada error**: jalankan automated test (`phpunit`) DAN lakukan uji HTTP nyata terhadap server web (bukan hanya unit/bootstrap CLI), termasuk memeriksa `storage/logs/laravel.log` agar tidak ada error `500` atau exception tersembunyi.
+2. **Jangan pernah mengasumsikan perintah berjalan mulus di browser user** tanpa memverifikasi perilaku runtime-nya (misalnya `php artisan serve` me-spawn child process PHP tanpa mewarisi flag `-d extension=pdo_sqlite`, sehingga gunakan `serve.ps1` atau pastikan `extension=pdo_sqlite` aktif di `php.ini`).
+3. Jika ditemukan error saat pengecekan, perbaiki langsung dan uji ulang sebelum melaporkan selesai ke user.
+

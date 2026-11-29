@@ -47,20 +47,29 @@
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
     <div>
         <div class="flex items-center gap-3">
-            <h2 class="text-xl sm:text-2xl font-bold text-stone-900 dark:text-adm-text font-display">Pusat Kendali Fasilitas</h2>
+            <h2 class="text-xl sm:text-2xl font-bold text-stone-900 dark:text-adm-text font-display">Pusat Kendali Helpdesk AI</h2>
             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex items-center gap-1.5 shadow-xs" id="sync-status">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Live Sinkronisasi</span>
+                <span>{{ auth()->user()->isSuperAdmin() ? 'Super Admin' : (auth()->user()->department?->name ?? 'Divisi') }}</span>
             </span>
         </div>
         <p class="text-stone-600 dark:text-stone-300 text-xs sm:text-sm mt-1">
-            Daftar laporan kendala fasilitas yang diterima otomatis melalui bot WhatsApp resmi sekolah.
+            Tiket multi-divisi otomatis dari Telegram Bot &amp; WhatsApp Fonnte melalui AI Smart Router.
         </p>
     </div>
     
     <div class="flex flex-wrap items-center gap-2.5">
         <!-- Filter Form -->
         <form action="{{ route('dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2">
+            @if(auth()->user()->isSuperAdmin())
+            <select name="department_id" onchange="this.form.submit()" class="bg-white dark:bg-adm-sidebar border border-stone-300 dark:border-adm-border rounded-lg text-xs sm:text-sm px-3 py-2 focus:outline-none focus:border-sage-500 text-stone-800 dark:text-adm-text font-medium shadow-xs">
+                <option value="">🏢 Semua Divisi</option>
+                @foreach($departments as $dept)
+                    <option value="{{ $dept->id }}" {{ (string) $departmentFilter === (string) $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
+                @endforeach
+            </select>
+            @endif
+
             <input type="date" name="custom_date" id="custom_date" value="{{ request('custom_date') }}" onchange="document.getElementById('filter_select').value='all'; this.form.submit()" class="bg-white dark:bg-adm-sidebar border border-stone-300 dark:border-adm-border rounded-lg text-xs sm:text-sm px-3 py-2 focus:outline-none focus:border-sage-500 text-stone-800 dark:text-adm-text font-medium shadow-xs" title="Pilih Tanggal Spesifik">
             
             <select name="filter" id="filter_select" onchange="document.getElementById('custom_date').value=''; this.form.submit()" class="bg-white dark:bg-adm-sidebar border border-stone-300 dark:border-adm-border rounded-lg text-xs sm:text-sm px-3 py-2 focus:outline-none focus:border-sage-500 text-stone-800 dark:text-adm-text font-medium shadow-xs">
@@ -73,9 +82,9 @@
 
         <!-- Export Buttons -->
         <a href="{{ route('dashboard.exportCsv', ['filter' => request('filter'), 'custom_date' => request('custom_date')]) }}" class="bg-white hover:bg-stone-50 dark:bg-adm-card dark:hover:bg-adm-hover text-stone-700 dark:text-stone-200 border border-stone-300 dark:border-adm-border px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
-            <i class="fas fa-file-excel text-emerald-600 dark:text-emerald-400"></i> Excel
+            <i class="fas fa-file-csv text-emerald-600 dark:text-emerald-400"></i> CSV
         </a>
-        <a href="{{ route('dashboard.exportPdf', ['filter' => request('filter'), 'custom_date' => request('custom_date')]) }}" target="_blank" class="bg-white hover:bg-stone-50 dark:bg-adm-card dark:hover:bg-adm-hover text-stone-700 dark:text-stone-200 border border-stone-300 dark:border-adm-border px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+        <a href="{{ route('dashboard.exportPdf', ['filter' => request('filter'), 'custom_date' => request('custom_date')]) }}" class="bg-white hover:bg-stone-50 dark:bg-adm-card dark:hover:bg-adm-hover text-stone-700 dark:text-stone-200 border border-stone-300 dark:border-adm-border px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
             <i class="fas fa-file-pdf text-rose-600 dark:text-rose-400"></i> PDF
         </a>
     </div>
@@ -203,21 +212,44 @@
             <tbody id="ticket-table-body" class="divide-y divide-stone-200 dark:divide-adm-border/70 text-xs sm:text-sm">
                 @forelse ($tickets as $ticket)
                 @php
+                    $deptCode = $ticket->department?->code ?? 'SARPRAS';
+                    $deptName = $ticket->department?->name ?? 'Sarana & Prasarana';
+                    $detailSummary = 'Tidak ada metadata tambahan';
+                    if ($ticket->sarprasDetail) {
+                        $detailSummary = 'Aset: ' . ($ticket->sarprasDetail->nama_aset ?? '-') . ' • Kerusakan: ' . ucfirst($ticket->sarprasDetail->tingkat_kerusakan) . ($ticket->sarprasDetail->location ? ' • ' . $ticket->sarprasDetail->location->full_path : '');
+                    } elseif ($ticket->lostFoundDetail) {
+                        $detailSummary = 'Lost & Found (' . strtoupper($ticket->lostFoundDetail->jenis_laporan) . '): ' . $ticket->lostFoundDetail->nama_barang . ' • Status Klaim: ' . strtoupper($ticket->lostFoundDetail->claim_status);
+                    } elseif ($ticket->kesiswaanDetail) {
+                        $detailSummary = 'Kesiswaan & BK: ' . $ticket->kesiswaanDetail->jenis_kasus . ' • Kerahasiaan: ' . strtoupper(str_replace('_', ' ', $ticket->kesiswaanDetail->tingkat_kerahasiaan));
+                    }
+
                     $ticketData = [
                         'id' => $ticket->id,
                         'kode' => '#TK-' . str_pad($ticket->id, 5, '0', STR_PAD_LEFT),
+                        'department_id' => $ticket->department_id,
+                        'department_code' => $deptCode,
+                        'department_name' => $deptName,
+                        'source_channel' => strtoupper($ticket->source_channel ?? 'telegram'),
+                        'is_confidential' => (bool) $ticket->is_confidential,
+                        'detail_summary' => $detailSummary,
                         'ruangan' => $ticket->ruangan ?? $ticket->lokasi ?? 'Umum',
                         'kategori' => $ticket->kategori ?: 'Fasilitas',
                         'prioritas' => ucfirst($ticket->prioritas ?: 'Sedang'),
                         'status' => $ticket->status,
-                        'pelapor_nama' => $ticket->user->name ?? 'Pelapor WA',
-                        'pelapor_phone' => $ticket->user->phone_number ?? '',
+                        'pelapor_nama' => $ticket->is_confidential ? 'Anonim (Terlindungi)' : ($ticket->user->name ?? 'Warga'),
+                        'pelapor_phone' => $ticket->is_confidential ? '' : ($ticket->user->phone_number ?? ''),
                         'masalah_asli' => $ticket->masalah_asli,
                         'masalah_baku' => $ticket->masalah_baku ?: $ticket->masalah_asli,
                         'rangkuman_ai' => $ticket->rangkuman_ai,
                         'foto_url' => $ticket->foto ? asset('storage/' . $ticket->foto) : null,
+                        'attachments' => $ticket->attachments->map(fn ($att) => [
+                            'stage' => strtoupper($att->stage),
+                            'url' => asset('storage/' . $att->file_path),
+                            'caption' => $att->caption ?: basename($att->file_path),
+                        ])->values()->toArray(),
                         'waktu' => $ticket->created_at->format('d M Y, H:i') . ' WIB',
-                        'action_url' => route('dashboard.updateStatus', $ticket->id)
+                        'action_url' => route('dashboard.updateStatus', $ticket->id),
+                        'transfer_url' => route('dashboard.transferDepartment', $ticket->id),
                     ];
 
                     $badge = match($ticket->status) {
@@ -257,7 +289,7 @@
                 >
                     <!-- Date & Ticket Code -->
                     <td class="py-3.5 px-4 sm:px-5 whitespace-nowrap">
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="font-mono text-xs sm:text-sm text-stone-900 dark:text-adm-text font-bold">
                                 #TK-{{ str_pad($ticket->id, 5, '0', STR_PAD_LEFT) }}
                             </span>
@@ -265,7 +297,13 @@
                                 <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse" title="Prioritas Tinggi"></span>
                             @endif
                         </div>
-                        <div class="text-xs text-stone-500 dark:text-stone-400 font-mono mt-0.5">
+                        <div class="flex items-center gap-1 mt-1 flex-wrap">
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-sage-900 text-sage-200 border border-sage-700">{{ $deptCode }}</span>
+                            @if($ticket->is_confidential)
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-950 text-rose-300 border border-rose-800"><i class="fas fa-lock text-[8px] mr-0.5"></i>Rahasia</span>
+                            @endif
+                        </div>
+                        <div class="text-xs text-stone-500 dark:text-stone-400 font-mono mt-1">
                             {{ $ticket->created_at->format('d M Y, H:i') }}
                         </div>
                     </td>
@@ -426,6 +464,17 @@
             </div>
         </div>
 
+        <!-- Detail Spesifik Divisi (1:1) -->
+        <div class="p-3.5 rounded-xl bg-sage-900/40 border border-sage-700/60 text-xs">
+            <div class="flex items-center justify-between mb-1">
+                <span class="font-bold uppercase tracking-wider text-gold-400">
+                    <i class="fas fa-sitemap mr-1"></i> <span id="modal-dept-name">Divisi</span>
+                </span>
+                <span id="modal-channel-badge" class="px-2 py-0.5 rounded bg-adm-bg text-sage-200 font-mono text-[10px]">TELEGRAM</span>
+            </div>
+            <p id="modal-detail-summary" class="text-stone-700 dark:text-sage-100 font-medium">-</p>
+        </div>
+
         <!-- Ringkasan AI & Masalah Asli -->
         <div class="space-y-3 text-xs sm:text-sm">
             <div>
@@ -446,18 +495,24 @@
             </div>
         </div>
 
-        <!-- Foto Kerusakan (Jika Dilampirkan) -->
-        <div id="modal-foto-container" class="hidden">
-            <span class="text-stone-500 dark:text-adm-muted text-xs font-bold uppercase tracking-wider block mb-1.5">
-                <i class="fas fa-camera text-blue-500 mr-1"></i> Foto Bukti Kerusakan:
+        <!-- Foto Bukti & Galeri Lampiran (Before / Progress / After) -->
+        <div id="modal-foto-section" class="space-y-2.5">
+            <span class="text-stone-500 dark:text-adm-muted text-xs font-bold uppercase tracking-wider block">
+                <i class="fas fa-camera text-blue-500 mr-1"></i> Foto Bukti &amp; Lampiran:
             </span>
-            <div class="relative rounded-xl overflow-hidden border border-stone-200 dark:border-adm-border max-h-60 bg-stone-100 flex items-center justify-center">
-                <img id="modal-foto-img" src="" alt="Foto Kerusakan" class="w-full h-full object-cover">
-                <a id="modal-foto-link" href="#" target="_blank" class="absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-black/75 hover:bg-black text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-md">
-                    <i class="fas fa-magnifying-glass-plus"></i>
-                    <span>Buka Ukuran Penuh</span>
-                </a>
+            <div id="modal-foto-container" class="hidden">
+                <div class="relative rounded-xl overflow-hidden border border-stone-200 dark:border-adm-border max-h-60 bg-stone-100 dark:bg-[#141B15] flex items-center justify-center">
+                    <img id="modal-foto-img" src="" alt="Foto Bukti Laporan" class="w-full h-full object-cover">
+                    <a id="modal-foto-link" href="#" target="_blank" class="absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-black/75 hover:bg-black text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-md">
+                        <i class="fas fa-magnifying-glass-plus"></i>
+                        <span>Buka Ukuran Penuh</span>
+                    </a>
+                </div>
             </div>
+            <div id="modal-attachments-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 hidden"></div>
+            <p id="modal-foto-empty" class="text-xs text-stone-500 dark:text-adm-muted italic p-3 rounded-xl bg-stone-50 dark:bg-[#141B15] border border-dashed border-stone-300 dark:border-adm-border">
+                Belum ada foto dilampirkan dari pelapor maupun petugas.
+            </p>
         </div>
 
         <!-- Tombol Aksi: Chat WhatsApp Pelapor & Form Update Status -->
@@ -468,19 +523,50 @@
                 <span id="modal-wa-text">Chat Pelapor via WhatsApp</span>
             </a>
 
-            <!-- Status Form inside Modal -->
-            <form id="modal-status-form" action="" method="POST" class="flex items-center gap-2">
+            <!-- Status Form + Upload Bukti Foto inside Modal -->
+            <form id="modal-status-form" action="" method="POST" enctype="multipart/form-data" class="space-y-2.5">
                 @csrf
-                <select id="modal-status-select" name="status" class="w-full bg-white dark:bg-[#141B15] border border-stone-300 dark:border-adm-border rounded-xl text-xs sm:text-sm text-stone-800 dark:text-adm-text px-3 py-2 focus:outline-none focus:border-sage-500 font-medium">
-                    <option value="pending">Pending (Menunggu)</option>
-                    <option value="dibaca">Dibaca (Verifikasi)</option>
-                    <option value="proses">Proses (Dikerjakan)</option>
-                    <option value="selesai">Selesai (Diperbaiki)</option>
-                </select>
-                <button type="submit" class="bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-sage-600 transition-colors shadow-xs whitespace-nowrap cursor-pointer">
-                    Simpan Perubahan
-                </button>
+                <div class="flex items-center gap-2">
+                    <select id="modal-status-select" name="status" class="w-full bg-white dark:bg-[#141B15] border border-stone-300 dark:border-adm-border rounded-xl text-xs sm:text-sm text-stone-800 dark:text-adm-text px-3 py-2 focus:outline-none focus:border-sage-500 font-medium">
+                        <option value="pending">Pending (Menunggu)</option>
+                        <option value="dibaca">Dibaca (Verifikasi)</option>
+                        <option value="proses">Proses (Dikerjakan)</option>
+                        <option value="selesai">Selesai (Diperbaiki)</option>
+                    </select>
+                    <button type="submit" class="bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-sage-600 transition-colors shadow-xs whitespace-nowrap cursor-pointer">
+                        Simpan Perubahan
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="file" name="attachment" accept="image/*" class="text-[11px] text-stone-500 dark:text-adm-muted file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sage-800 file:text-cream file:text-[11px] file:font-semibold">
+                    <select name="attachment_stage" class="bg-white dark:bg-[#141B15] border border-stone-300 dark:border-adm-border rounded-lg text-xs text-stone-700 dark:text-adm-text px-2.5 py-1.5">
+                        <option value="after">Tahap Foto: Bukti Selesai (After)</option>
+                        <option value="progress">Tahap Foto: Pengerjaan (Progress)</option>
+                        <option value="before">Tahap Foto: Kondisi Awal (Before)</option>
+                    </select>
+                </div>
             </form>
+
+            @if(auth()->user()->isSuperAdmin())
+            <!-- Oper / Disposisi Divisi (Khusus Super Admin) -->
+            <form id="modal-transfer-form" action="" method="POST" class="pt-3 border-t border-stone-200 dark:border-adm-border space-y-2">
+                @csrf
+                <div class="text-[11px] font-bold uppercase tracking-wider text-gold-500">
+                    <i class="fas fa-right-left mr-1"></i> Oper / Disposisi Divisi (Super Admin)
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <select id="modal-transfer-dept" name="to_department_id" class="bg-white dark:bg-[#141B15] border border-stone-300 dark:border-adm-border rounded-xl text-xs text-stone-800 dark:text-adm-text px-3 py-2 font-medium">
+                        @foreach($departments as $dept)
+                            <option value="{{ $dept->id }}">{{ $dept->code }} — {{ $dept->name }}</option>
+                        @endforeach
+                    </select>
+                    <input type="text" name="reason" required placeholder="Alasan oper divisi..." class="flex-1 bg-white dark:bg-[#141B15] border border-stone-300 dark:border-adm-border rounded-xl text-xs text-stone-800 dark:text-adm-text px-3 py-2">
+                    <button type="submit" class="bg-gold-600 hover:bg-gold-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer">
+                        Oper Tiket
+                    </button>
+                </div>
+            </form>
+            @endif
         </div>
     </div>
 </div>
@@ -548,12 +634,24 @@
         if (!ticket) return;
 
         document.getElementById('modal-ticket-id').innerText = ticket.kode;
+        document.getElementById('modal-dept-name').innerText = (ticket.department_name || 'Divisi') + (ticket.is_confidential ? ' 🔒 RAHASIA' : '');
+        document.getElementById('modal-channel-badge').innerText = ticket.source_channel || 'TELEGRAM';
+        document.getElementById('modal-detail-summary').innerText = ticket.detail_summary || '-';
         document.getElementById('modal-ruangan').innerText = ticket.ruangan;
         document.getElementById('modal-kategori').innerText = 'Kategori: ' + ticket.kategori;
         document.getElementById('modal-pelapor').innerText = ticket.pelapor_nama;
-        document.getElementById('modal-phone').innerText = ticket.pelapor_phone ? 'WA: ' + ticket.pelapor_phone : 'Kontak tidak tercatat';
+        document.getElementById('modal-phone').innerText = ticket.pelapor_phone ? 'Kontak: ' + ticket.pelapor_phone : (ticket.is_confidential ? 'Identitas dilindungi' : 'Kontak tidak tercatat');
         document.getElementById('modal-rangkuman').innerText = ticket.rangkuman_ai || ticket.masalah_baku;
         document.getElementById('modal-masalah-asli').innerText = ticket.masalah_asli || ticket.masalah_baku;
+
+        const transferForm = document.getElementById('modal-transfer-form');
+        if (transferForm && ticket.transfer_url) {
+            transferForm.action = ticket.transfer_url;
+            const deptSelect = document.getElementById('modal-transfer-dept');
+            if (deptSelect && ticket.department_id) {
+                deptSelect.value = ticket.department_id;
+            }
+        }
 
         // Status Badge in modal
         const statusBadge = document.getElementById('modal-status-badge');
@@ -571,14 +669,46 @@
             (ticket.prioritas.toLowerCase() === 'rendah' ? 'bg-stone-100 text-stone-700' : 'bg-blue-100 text-blue-800')
         );
 
-        // Foto preview
+        // Foto utama & galeri ticket_attachments (before / progress / after)
         const fotoContainer = document.getElementById('modal-foto-container');
+        const attachmentsList = document.getElementById('modal-attachments-list');
+        const fotoEmpty = document.getElementById('modal-foto-empty');
+        const attachments = Array.isArray(ticket.attachments) ? ticket.attachments : [];
+
         if (ticket.foto_url) {
             document.getElementById('modal-foto-img').src = ticket.foto_url;
             document.getElementById('modal-foto-link').href = ticket.foto_url;
             fotoContainer.classList.remove('hidden');
         } else {
             fotoContainer.classList.add('hidden');
+        }
+
+        attachmentsList.innerHTML = '';
+        if (attachments.length > 0) {
+            attachments.forEach(att => {
+                const card = document.createElement('a');
+                card.href = att.url;
+                card.target = '_blank';
+                card.className = 'block p-2.5 rounded-xl bg-stone-50 dark:bg-[#141B15] border border-stone-200 dark:border-adm-border hover:border-sage-500 transition-colors';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-sage-800 text-cream">${att.stage}</span>
+                        <span class="text-[10px] text-sage-400"><i class="fas fa-arrow-up-right-from-square"></i> Buka</span>
+                    </div>
+                    <img src="${att.url}" alt="${att.caption}" class="w-full h-28 object-cover rounded-lg mb-1.5 bg-adm-bg" onerror="this.style.display='none'">
+                    <p class="text-[11px] text-stone-700 dark:text-stone-300 truncate">${att.caption}</p>
+                `;
+                attachmentsList.appendChild(card);
+            });
+            attachmentsList.classList.remove('hidden');
+        } else {
+            attachmentsList.classList.add('hidden');
+        }
+
+        if (ticket.foto_url || attachments.length > 0) {
+            fotoEmpty.classList.add('hidden');
+        } else {
+            fotoEmpty.classList.remove('hidden');
         }
 
         // WhatsApp Direct Link
