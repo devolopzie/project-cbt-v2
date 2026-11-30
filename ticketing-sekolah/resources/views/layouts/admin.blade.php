@@ -1,56 +1,25 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Dashboard') - Helpdesk AI Terpadu Sekolah</title>
-    
-    <!-- Fonts: Plus Jakarta Sans & Outfit -->
+    <title>@yield('title', 'Admin') — Helpdesk.AI</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Font Awesome Icons & Chart.js -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- Tailwind CSS with Formal Admin Palette (Dark Forest, Solid, No Heavy Blur) -->
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
                         sans: ['"Plus Jakarta Sans"', 'sans-serif'],
                         display: ['Outfit', 'sans-serif'],
-                    },
-                    colors: {
-                        adm: {
-                            bg: '#18201A',      /* Canvas Gelap Formal */
-                            sidebar: '#131A15', /* Sidebar Solid */
-                            card: '#202A22',    /* Card Solid Tanpa Blur */
-                            border: '#324035',  /* Garis Batas Tegas */
-                            hover: '#28342B',   /* Hover Row */
-                            text: '#F2F5F0',    /* Teks Kontras Tinggi */
-                            muted: '#92A294',   /* Teks Sekunder */
-                        },
-                        sage: {
-                            100: '#ebf0e9',
-                            200: '#C7D3C0',
-                            500: '#8FA28A',
-                            600: '#6D8269',
-                            700: '#52664F',     /* Sage Pekat */
-                            800: '#3D4C3A',     /* Sage Sangat Pekat */
-                            900: '#2A3528',
-                        },
-                        gold: {
-                            400: '#d5bc84',
-                            500: '#C8A96B',
-                            600: '#A48548',     /* Gold Pekat */
-                            700: '#846835',
-                        },
-                        cream: '#F7F4ED',
+                        mono: ['"JetBrains Mono"', 'monospace'],
                     }
                 }
             }
@@ -59,20 +28,17 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FAFAFA;
+            color: #09090B;
         }
         h1, h2, h3, h4, h5, h6 {
             font-family: 'Outfit', sans-serif;
         }
-        /* Solid Card (NO backdrop blur for fast, lightweight rendering) */
-        .admin-glass, .admin-card {
+        .saas-card {
             background-color: #FFFFFF;
-            border: 1px solid #C7D3C0;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-        }
-        html.dark .admin-glass, html.dark .admin-card {
-            background-color: #202A22;
-            border: 1px solid #324035;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+            border: 1px solid #E4E4E7;
+            border-radius: 1rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
         }
         .custom-scroll::-webkit-scrollbar {
             width: 6px;
@@ -82,82 +48,69 @@
             background: transparent;
         }
         .custom-scroll::-webkit-scrollbar-thumb {
-            background: #47584B;
+            background: #D4D4D8;
             border-radius: 9999px;
         }
     </style>
-    <script>
-        if (localStorage.getItem('color-theme') === 'light') {
-            document.documentElement.classList.remove('dark');
-        } else {
-            document.documentElement.classList.add('dark');
-        }
-    </script>
+    @stack('styles')
 </head>
-<body class="antialiased min-h-screen flex flex-col md:flex-row overflow-hidden bg-stone-100 dark:bg-adm-bg text-stone-900 dark:text-adm-text transition-colors duration-200">
-    
-    <!-- Sidebar Formal (Solid, No Flashy Blurs) -->
-    <aside class="w-full md:w-64 bg-white dark:bg-adm-sidebar border-r border-stone-200 dark:border-adm-border flex-shrink-0 flex flex-col hidden md:flex z-30 transition-colors duration-200">
-        <!-- Brand Header -->
-        <div class="p-5 border-b border-stone-200 dark:border-adm-border flex items-center justify-between">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-sage-700 text-white flex items-center justify-center font-bold text-lg shadow-xs">
-                    <i class="fas fa-shield-halved text-gold-400"></i>
+<body class="antialiased min-h-screen flex flex-col md:flex-row bg-zinc-50 text-zinc-950 selection:bg-zinc-900 selection:text-white">
+
+    <!-- Clean White Sidebar -->
+    <aside id="admin-sidebar" class="w-full md:w-60 bg-white border-r border-zinc-200 flex-shrink-0 flex-col hidden md:flex z-30">
+        <div class="h-16 px-5 border-b border-zinc-200 flex items-center justify-between">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-zinc-950 text-white flex items-center justify-center text-xs font-bold">
+                    <i class="fas fa-robot"></i>
                 </div>
                 <div>
-                    <h1 class="font-display font-extrabold text-lg text-stone-900 dark:text-adm-text leading-tight tracking-tight">
-                        HELPDESK<span class="text-sage-500">.AI</span>
-                    </h1>
-                    <p class="text-xs text-stone-600 dark:text-stone-300 font-medium">Multi-Divisi Sekolah</p>
+                    <span class="font-display font-extrabold text-base tracking-tight text-zinc-950 block leading-none">
+                        Helpdesk<span class="text-emerald-600">.AI</span>
+                    </span>
+                    <span class="text-[11px] text-zinc-500 font-medium">Workspace</span>
                 </div>
             </a>
         </div>
 
-        <!-- Navigation Links (Clean, High Contrast, No Side-Tab Clichés) -->
-        <div class="flex-1 px-3 py-5 space-y-1.5 custom-scroll overflow-y-auto">
-            <div class="px-3 pb-2 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-300 font-display">
-                MENU UTAMA
-            </div>
-            
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('dashboard') ? 'bg-sage-800 text-white shadow-xs' : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-adm-hover' }}">
-                <i class="fas fa-table-columns text-base w-5 text-center {{ request()->routeIs('dashboard') ? 'text-gold-400' : 'text-stone-500 dark:text-stone-400' }}"></i>
-                <span>Pusat Kendali</span>
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto custom-scroll">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('dashboard') ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950' }}">
+                <i class="fas fa-inbox w-4 text-center {{ request()->routeIs('dashboard') ? 'text-emerald-600' : 'text-zinc-400' }}"></i>
+                <span>Overview</span>
             </a>
 
-            <a href="{{ route('tiket.index') }}" class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('tiket.*') ? 'bg-sage-800 text-white shadow-xs' : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-adm-hover' }}">
-                <i class="fas fa-ticket-simple text-base w-5 text-center {{ request()->routeIs('tiket.*') ? 'text-gold-400' : 'text-stone-500 dark:text-stone-400' }}"></i>
-                <span>Data Tiket</span>
+            <a href="{{ route('tiket.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('tiket.*') ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950' }}">
+                <i class="fas fa-ticket-simple w-4 text-center {{ request()->routeIs('tiket.*') ? 'text-emerald-600' : 'text-zinc-400' }}"></i>
+                <span>Tiket</span>
             </a>
 
-            <a href="{{ route('warga.index') }}" class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('warga.*') ? 'bg-sage-800 text-white shadow-xs' : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-adm-hover' }}">
-                <i class="fas fa-users-gear text-base w-5 text-center {{ request()->routeIs('warga.*') ? 'text-gold-400' : 'text-stone-500 dark:text-stone-400' }}"></i>
-                <span>Direktori Warga</span>
+            <a href="{{ route('warga.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('warga.*') ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950' }}">
+                <i class="fas fa-user-group w-4 text-center {{ request()->routeIs('warga.*') ? 'text-emerald-600' : 'text-zinc-400' }}"></i>
+                <span>Warga</span>
             </a>
 
-            <a href="{{ route('log_pesan.index') }}" class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('log_pesan.*') ? 'bg-sage-800 text-white shadow-xs' : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-adm-hover' }}">
-                <i class="far fa-comments text-base w-5 text-center {{ request()->routeIs('log_pesan.*') ? 'text-gold-400' : 'text-stone-500 dark:text-stone-400' }}"></i>
-                <span>Log Pesan AI</span>
+            <a href="{{ route('log_pesan.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('log_pesan.*') ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950' }}">
+                <i class="fas fa-bolt w-4 text-center {{ request()->routeIs('log_pesan.*') ? 'text-emerald-600' : 'text-zinc-400' }}"></i>
+                <span>Log AI</span>
             </a>
 
-            <a href="{{ route('statistik') }}" class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('statistik') ? 'bg-sage-800 text-white shadow-xs' : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-adm-hover' }}">
-                <i class="fas fa-chart-pie text-base w-5 text-center {{ request()->routeIs('statistik') ? 'text-gold-400' : 'text-stone-500 dark:text-stone-400' }}"></i>
-                <span>Analitik & Laporan</span>
+            <a href="{{ route('statistik') }}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('statistik') ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950' }}">
+                <i class="fas fa-chart-simple w-4 text-center {{ request()->routeIs('statistik') ? 'text-emerald-600' : 'text-zinc-400' }}"></i>
+                <span>Analitik</span>
             </a>
-        </div>
+        </nav>
 
-        <!-- User Profile & Logout Area (Clean Flat Integration, No Nested Cards) -->
-        <div class="p-4 border-t border-stone-200 dark:border-adm-border">
-            <div class="flex items-center gap-3 mb-3 px-1">
-                <div class="w-8 h-8 rounded-lg bg-sage-700 text-white flex items-center justify-center font-bold text-xs shrink-0">
+        <div class="p-3 border-t border-zinc-200 space-y-2">
+            <div class="flex items-center gap-2.5 px-2 py-1.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                     {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
                 </div>
-                <div class="overflow-hidden">
-                    <p class="text-xs sm:text-sm font-bold text-stone-900 dark:text-adm-text truncate">{{ auth()->user()->name ?? 'Admin' }}</p>
-                    <p class="text-[11px] text-gold-500 dark:text-gold-400 font-semibold truncate">
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-zinc-950 truncate">{{ auth()->user()->name ?? 'Admin' }}</p>
+                    <p class="text-[11px] text-emerald-700 font-medium truncate">
                         @if(auth()->user()?->isSuperAdmin())
-                            Super Admin (Semua Divisi)
+                            Super Admin
                         @else
-                            Divisi {{ auth()->user()?->department?->name ?? 'Unit' }}
+                            {{ auth()->user()?->department?->name ?? 'Admin Divisi' }}
                         @endif
                     </p>
                 </div>
@@ -165,129 +118,65 @@
 
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50 transition-colors">
-                    <i class="fas fa-arrow-right-from-bracket text-xs"></i>
-                    <span>Keluar Sesi</span>
+                <button type="submit" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-zinc-600 hover:text-rose-600 hover:bg-rose-50 border border-zinc-200 hover:border-rose-200 transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fas fa-arrow-right-from-bracket text-[11px]"></i>
+                    <span>Keluar</span>
                 </button>
             </form>
         </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col h-screen overflow-hidden">
-        
-        <!-- Solid Topbar Header -->
-        <header class="h-16 bg-white dark:bg-adm-card border-b border-stone-200 dark:border-adm-border flex items-center justify-between px-4 md:px-8 z-20 transition-colors duration-200">
-            <!-- Left Info -->
-            <div class="flex items-center gap-4">
-                <div class="md:hidden flex items-center gap-2">
-                    <a href="{{ route('dashboard') }}" class="font-display font-bold text-stone-900 dark:text-adm-text">
-                        SARPRAS<span class="text-sage-500">.SEKOLAH</span>
-                    </a>
-                </div>
-                
-                <div class="hidden sm:flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 font-medium">
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>Dispatcher & Database: Aktif</span>
-                </div>
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+        <!-- Minimal Topbar -->
+        <header class="h-16 bg-white/90 backdrop-blur-md border-b border-zinc-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20">
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="document.getElementById('admin-sidebar').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg text-zinc-600 hover:bg-zinc-100">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>@yield('title', 'Overview')</span>
+                </span>
             </div>
 
-            <!-- Right Quick Actions -->
             <div class="flex items-center gap-3">
-                <div class="hidden lg:flex text-xs text-stone-700 dark:text-stone-300 font-medium bg-stone-100 dark:bg-adm-bg px-3 py-1.5 rounded-lg border border-stone-200 dark:border-adm-border">
-                    <i class="far fa-clock mr-1.5 text-sage-500"></i>
-                    <span id="live-clock">{{ date('d M Y') }}</span>
-                </div>
-
-                <!-- Theme Toggle Button -->
-                <button id="theme-toggle" type="button" class="text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-adm-hover focus:outline-none rounded-lg text-sm p-2 transition-colors">
-                    <i id="theme-toggle-dark-icon" class="fas fa-moon hidden"></i>
-                    <i id="theme-toggle-light-icon" class="fas fa-sun hidden"></i>
-                </button>
-
-                <!-- Shortcut to Frontend -->
-                <a href="{{ route('home') }}" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-adm-bg hover:bg-stone-200 dark:hover:bg-adm-hover text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-adm-border transition-colors">
-                    <i class="fas fa-external-link-alt text-xs text-sage-500"></i>
-                    <span>Lihat Web Depan</span>
+                <span id="live-clock" class="hidden sm:inline-block font-mono text-xs text-zinc-500"></span>
+                <a href="{{ route('home') }}" target="_blank" class="px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-colors">
+                    <span>Web Publik</span>
+                    <i class="fas fa-arrow-up-right-from-square text-[10px] text-zinc-400"></i>
                 </a>
-
-                <!-- Mobile Navigation Links -->
-                <div class="flex md:hidden items-center gap-2">
-                    <a href="{{ route('dashboard') }}" class="p-2 text-stone-600 dark:text-adm-muted"><i class="fas fa-ticket"></i></a>
-                    <a href="{{ route('statistik') }}" class="p-2 text-stone-600 dark:text-adm-muted"><i class="fas fa-chart-pie"></i></a>
-                    <form action="{{ route('logout') }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit" class="p-2 text-rose-400"><i class="fas fa-arrow-right-from-bracket"></i></button>
-                    </form>
-                </div>
             </div>
         </header>
 
-        <!-- Scrollable Body Content -->
-        <main class="flex-1 overflow-y-auto p-4 md:p-8 bg-stone-100 dark:bg-adm-bg custom-scroll space-y-6 transition-colors duration-200">
+        <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
             @if(session('success'))
-                <div class="admin-card rounded-xl p-4 border border-emerald-600/40 bg-emerald-950/40 flex items-center justify-between text-emerald-200 text-sm">
-                    <div class="flex items-center gap-2.5">
-                        <i class="fas fa-circle-check text-emerald-400 text-base"></i>
-                        <span>{{ session('success') }}</span>
-                    </div>
+                <div class="mb-5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                    <i class="fas fa-circle-check text-emerald-600"></i>
+                    <span>{{ session('success') }}</span>
                 </div>
             @endif
 
-            @if($errors->any())
-                <div class="admin-card rounded-xl p-4 border border-rose-600/40 bg-rose-950/40 text-rose-200 text-sm space-y-1">
-                    <div class="flex items-center gap-2 font-bold mb-1">
-                        <i class="fas fa-triangle-exclamation text-rose-400"></i>
-                        <span>Perhatian: Terdapat kesalahan input</span>
-                    </div>
-                    <ul class="list-disc pl-6 text-xs space-y-0.5">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
+            @if(session('error') || $errors->any())
+                <div class="mb-5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                    <i class="fas fa-circle-exclamation text-rose-600"></i>
+                    <span>{{ session('error') ?? $errors->first() }}</span>
                 </div>
             @endif
 
             @yield('content')
         </main>
-
     </div>
 
-    <!-- Live Clock & Theme Script -->
     <script>
         function updateClock() {
-            const now = new Date();
-            const options = { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
             const el = document.getElementById('live-clock');
-            if (el) {
-                el.innerText = now.toLocaleDateString('id-ID', options) + ' WIB';
-            }
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
         }
-        setInterval(updateClock, 1000);
         updateClock();
-
-        var themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
-        var themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
-
-        if (localStorage.getItem('color-theme') === 'light') {
-            themeToggleDarkIcon.classList.remove('hidden');
-        } else {
-            themeToggleLightIcon.classList.remove('hidden');
-        }
-
-        var themeToggleBtn = document.getElementById('theme-toggle');
-        themeToggleBtn.addEventListener('click', function() {
-            themeToggleDarkIcon.classList.toggle('hidden');
-            themeToggleLightIcon.classList.toggle('hidden');
-
-            if (document.documentElement.classList.contains('dark')) {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('color-theme', 'light');
-            } else {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('color-theme', 'dark');
-            }
-        });
+        setInterval(updateClock, 15000);
     </script>
     @stack('scripts')
 </body>
