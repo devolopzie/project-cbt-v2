@@ -35,3 +35,4 @@ Route::middleware(['auth', AdminMiddleware::class])->group(function () {
 Route::get('/', [PublicPortalController::class, 'index'])->name('home');
 Route::get('/lacak-tiket', [PublicPortalController::class, 'lacakTiket'])->name('lacak_tiket');
 Route::post('/lacak-tiket/{ticket}/feedback', [PublicPortalController::class, 'storeFeedback'])->name('lacak_tiket.feedback');
+Route::post('/web-chat', [PublicPortalController::class, 'webChat'])->name('web_chat');

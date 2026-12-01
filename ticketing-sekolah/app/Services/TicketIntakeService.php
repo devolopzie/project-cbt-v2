@@ -74,27 +74,29 @@ class TicketIntakeService
         }
 
         // 2b. Cek apakah pesan hanya sapaan / percakapan umum (belum berisi laporan)
-        $conversationalReply = $this->classifier->detectConversationalReply($message, $senderName);
-        if ($conversationalReply !== null) {
-            MessageLog::create([
-                'ticket_id' => null,
-                'channel' => $channel,
-                'direction' => 'inbound',
-                'sender_identifier' => $senderId,
-                'sender_name' => $senderName,
-                'message_body' => $message,
-                'ai_provider' => 'hybrid_fallback',
-                'detected_department' => null,
-                'delivery_status' => 'processed',
-            ]);
+        if (empty($payload['skip_conversational_check'])) {
+            $conversationalReply = $this->classifier->detectConversationalReply($message, $senderName);
+            if ($conversationalReply !== null) {
+                MessageLog::create([
+                    'ticket_id' => null,
+                    'channel' => $channel,
+                    'direction' => 'inbound',
+                    'sender_identifier' => $senderId,
+                    'sender_name' => $senderName,
+                    'message_body' => $message,
+                    'ai_provider' => 'hybrid_fallback',
+                    'detected_department' => null,
+                    'delivery_status' => 'processed',
+                ]);
 
-            $this->replyToSender($channel, $senderId, $conversationalReply);
+                $this->replyToSender($channel, $senderId, $conversationalReply);
 
-            return [
-                'handled' => true,
-                'type' => 'conversation',
-                'reply' => $conversationalReply,
-            ];
+                return [
+                    'handled' => true,
+                    'type' => 'conversation',
+                    'reply' => $conversationalReply,
+                ];
+            }
         }
 
         // 3. Klasifikasi AI (Gemini API + fallback lokal smartHybridAnalyze)
@@ -324,7 +326,34 @@ class TicketIntakeService
             return $user;
         }
 
-        // WhatsApp / Web
+        if ($channel === 'web') {
+            $cleanWebId = preg_replace('/[^0-9a-zA-Z_-]/', '', $senderId) ?: 'guest';
+            $webCode = 'WEB-' . strtoupper(substr(md5($cleanWebId), 0, 8));
+            $user = User::where('nomor_induk', $webCode)->first();
+            if ($user) {
+                return $user;
+            }
+
+            $user = User::create([
+                'name' => $senderName,
+                'email' => 'web_' . strtolower(substr(md5($cleanWebId), 0, 8)) . '@wikrama.sch.id',
+                'password' => Hash::make('warga123'),
+                'role' => 'siswa',
+                'nomor_induk' => $webCode,
+            ]);
+
+            Warga::firstOrCreate(
+                ['nomor_induk' => $webCode],
+                [
+                    'nama_lengkap' => $senderName,
+                    'posisi' => 'Siswa',
+                ]
+            );
+
+            return $user;
+        }
+
+        // WhatsApp
         $cleanPhone = preg_replace('/[^0-9]/', '', $senderId) ?: $senderId;
         $user = User::where('phone_number', $cleanPhone)->first();
         if ($user) {

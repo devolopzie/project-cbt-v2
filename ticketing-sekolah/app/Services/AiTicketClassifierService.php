@@ -25,7 +25,8 @@ class AiTicketClassifierService
             'rusak', 'bocor', 'mati', 'patah', 'korslet', 'error', 'macet', 'panas', 'bermasalah', 'netes', 'pecah', 'jebol',
             'hilang', 'kehilangan', 'nemu', 'menemukan', 'temuan', 'tertinggal', 'ketinggalan', 'pencurian', 'maling',
             'bully', 'bullying', 'perundungan', 'palak', 'dipalak', 'konseling', 'berantem', 'berkelahi', 'ancam', 'ejek',
-            'lapor', 'keluhan', 'aduan', 'tolong perbaiki', 'minta tolong',
+            'rokok', 'ngerokok', 'merokok', 'vape', 'bolos', 'tawuran', 'kelahi', 'nakal', 'melanggar',
+            'lapor', 'laporan', 'keluhan', 'aduan', 'tolong perbaiki', 'minta tolong',
         ];
         if ($this->containsAny($clean, $reportIndicators)) {
             return null;
@@ -180,6 +181,7 @@ PROMPT;
             'bully', 'bullying', 'dirundung', 'perundungan', 'palak', 'dipalak', 'ejek', 'diejek',
             'konseling', 'curhat', 'bk', 'kesiswaan', 'berantem', 'berkelahi', 'tawuran',
             'intimidasi', 'ancam', 'diancam', 'rahasia', 'stres', 'depresi', 'pelecehan', 'bolos',
+            'rokok', 'ngerokok', 'merokok', 'vape', 'pelanggaran', 'siswa', 'siswi', 'murid',
         ];
         if ($this->containsAny($lower, $kesiswaanKeywords)) {
             $isBullying = $this->containsAny($lower, ['bully', 'bullying', 'perundungan', 'palak', 'dipalak', 'ancam', 'pelecehan', 'berkelahi']);

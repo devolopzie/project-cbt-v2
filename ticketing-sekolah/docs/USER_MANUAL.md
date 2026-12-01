@@ -20,7 +20,13 @@ Halaman Login (`/login`) menyediakan fitur **Quick Demo Switcher** untuk berpind
 
 ## 2. Panduan Warga Sekolah (Pelapor)
 
-### A. Mengirim Laporan via Bot Telegram (Channel Utama Demo) atau WhatsApp
+### A. Mengirim Laporan via Floating Web Chatbot (`/` — Halaman Utama)
+1. Buka beranda `/` lalu klik **ikon robot mengambang** di pojok kanan bawah atau klik **bubble teks maskot 3D** untuk membuka jendela **Asisten Helpdesk.AI**.
+2. Ketik keluhan dalam bahasa sehari-hari (atau klik salah satu tombol contoh cepat), boleh mengisi nama atau membiarkannya kosong untuk mode anonim.
+3. **Konfirmasi Foto Bukti (2-Tahap):** Jika laporan dikirim tanpa foto, bot mencatat draf laporan sementara dan menawarkan tombol **Unggah Foto** atau **Tidak Ada Foto, Buat Tiket** sebelum tiket resmi dibuat.
+4. Setelah konfirmasi selesai, bot langsung menampilkan kartu **Kode Tiket (`TK-xxxxx`)**, divisi tujuan, status rahasia (jika BK/Kesiswaan), dan tombol **Lacak Tiket**.
+
+### B. Mengirim Laporan via Bot Telegram (`@lapwik_bot`) atau WhatsApp
 1. Kirim pesan biasa dalam bahasa sehari-hari ke Bot Helpdesk AI (tidak perlu memilih menu rumit).
    - Contoh **SARPRAS:** `"AC di Lab PPLG 1 bocor parah airnya menetes ke meja komputer"`
    - Contoh **KEAMANAN:** `"Saya kehilangan tumbler biru dongker di Lapangan Utama"`
@@ -28,7 +34,7 @@ Halaman Login (`/login`) menyediakan fitur **Quick Demo Switcher** untuk berpind
 2. **AI Smart Router** (Google Gemini + fallback lokal `smartHybridAnalyze()`) otomatis menentukan divisi tujuan, kategori, prioritas (`Rendah`/`Sedang`/`Tinggi`), lokasi/aset, dan status kerahasiaan (`is_confidential = true` untuk Kesiswaan/BK).
 3. Bot membalas otomatis dengan **Kode Tiket** (misal `#TK-00007`) beserta tautan pelacakan.
 
-### B. Melacak Tiket & Memberi Rating di Portal Publik (`/` & `/lacak-tiket`)
+### C. Melacak Tiket & Memberi Rating di Portal Publik (`/` & `/lacak-tiket`)
 1. Buka beranda `/` untuk melihat transparansi penanganan terkini *(tiket rahasia `is_confidential = true` otomatis disembunyikan)*.
 2. Masukkan nomor tiket di kotak pencarian (misal `1` atau `TK-00001`), lalu klik **Lacak Tiket**.
 3. Sistem menampilkan progress stepper (`Diterima → Ditangani → Selesai`), lokasi, nama **Petugas**, serta dokumentasi foto lampiran.
