@@ -2,7 +2,7 @@
 
 Catatan pembaruan untuk disinkronkan ke dokumen Engineering Docs (PDF 25 Nov 2026):
 
-1. **Skema Database Diperluas (11 → 15 Tabel Domain SQLite):**
+1. **Brand & Skema Database Diperluas (Aduanku.AI — 15 Tabel Domain SQLite):**
    - 11 tabel inti: `departments`, `categories`, `locations` (self-referencing), `users`, `wargas`, `tickets`, `ticket_histories`, `ticket_transfers`, `ticket_sarpras_details`, `ticket_lost_found_details`, `ticket_kesiswaan_details`.
    - 4 tabel pelengkap terintegrasi UI:
      - `school_assets` (master inventaris aset per lokasi, direferensi oleh `ticket_sarpras_details`).

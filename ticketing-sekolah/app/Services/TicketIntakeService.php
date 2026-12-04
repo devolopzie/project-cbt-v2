@@ -146,17 +146,25 @@ class TicketIntakeService
             ], now()->addMinutes(15));
 
             $deptCode = strtoupper((string) ($ai['department_code'] ?? 'SARPRAS'));
-            $askQuestions = match ($deptCode) {
-                'KEAMANAN' => "• <b>Nama &amp; ciri-ciri barangnya apa</b> (warna/merk)?\n• <b>Kapan terakhir terlihat / ditemukan?</b>\n• <i>(Opsional)</i> Kirim <b>foto barang</b> jika ada.",
-                'KESISWAAN' => "• <b>Di mana &amp; kapan kejadiannya berlangsung?</b>\n• <b>Apakah butuh pendampingan/konseling BK?</b>\n• <i>(Opsional)</i> Kirim <b>foto bukti</b> jika ada (tetap dijaga <b>RAHASIA</b>).",
-                default => "• <b>Aset/fasilitas spesifiknya apa</b> (misal AC/proyektor/kursi) dan <b>di ruangan mana</b>?\n• <b>Seberapa parah kerusakannya?</b>\n• <i>(Opsional)</i> Kirim <b>foto kondisi kerusakan</b> jika ada.",
-            };
+            $isBarangHilang = str_contains(mb_strtolower((string) ($ai['kategori'] ?? '')), 'hilang')
+                || (($ai['detail']['jenis_laporan'] ?? '') === 'hilang');
 
-            $deptLabel = match ($deptCode) {
-                'KEAMANAN' => 'Keamanan & Lost & Found',
-                'KESISWAAN' => 'Kesiswaan & BK (Rahasia)',
-                default => 'Sarana & Prasarana (Sarpras)',
-            };
+            if ($isBarangHilang) {
+                $askQuestions = "• <b>Nama &amp; ciri-ciri barangnya apa</b> (warna/merk)?\n• <b>Di mana &amp; kapan terakhir terlihat?</b>\n• <i>(Opsional)</i> Kirim <b>foto barang</b> jika ada.";
+                $deptLabel = 'Sarana & Prasarana (Barang Hilang)';
+            } else {
+                $askQuestions = match ($deptCode) {
+                    'KEAMANAN' => "• <b>Nama &amp; ciri-ciri barangnya apa</b> (warna/merk)?\n• <b>Di mana &amp; kapan ditemukan?</b>\n• <i>(Opsional)</i> Kirim <b>foto barang</b> jika ada.",
+                    'KESISWAAN' => "• <b>Di mana &amp; kapan kejadiannya berlangsung?</b>\n• <b>Apakah butuh pendampingan/konseling BK?</b>\n• <i>(Opsional)</i> Kirim <b>foto bukti</b> jika ada (tetap dijaga <b>RAHASIA</b>).",
+                    default => "• <b>Aset/fasilitas spesifiknya apa</b> (misal AC/proyektor/kursi) dan <b>di ruangan mana</b>?\n• <b>Seberapa parah kerusakannya?</b>\n• <i>(Opsional)</i> Kirim <b>foto kondisi kerusakan</b> jika ada.",
+                };
+
+                $deptLabel = match ($deptCode) {
+                    'KEAMANAN' => 'Keamanan & Barang Temuan',
+                    'KESISWAAN' => 'Kesiswaan & BK (Rahasia)',
+                    default => 'Sarana & Prasarana (Sarpras)',
+                };
+            }
 
             $askText = "Baik, laporan untuk divisi <b>{$deptLabel}</b> sudah saya catat sementara:\n"
                 . "<i>\"{$message}\"</i>\n\n"
@@ -176,6 +184,7 @@ class TicketIntakeService
 
         // 4. Simpan seluruh entitas tiket secara atomik menggunakan DB::transaction()
         $result = DB::transaction(function () use ($channel, $senderId, $senderName, $message, $groupId, $fotoPath, $ai) {
+            // Cari akun pelapor di tabel users; jika baru pertama kali lapor, langsung dibuatkan otomatis (users + wargas)
             $user = $this->findOrCreateReporter($channel, $senderId, $senderName);
 
             $department = Department::where('code', $ai['department_code'])->first()
@@ -369,14 +378,21 @@ class TicketIntakeService
         ];
     }
 
+    /**
+     * Cari atau buat akun pelapor otomatis berdasarkan channel (Telegram / Web / WhatsApp).
+     * Tujuan: agar kolom tickets.user_id selalu terisi tanpa pelapor harus register manual dulu.
+     * Pelapor baru otomatis dibuatkan baris di tabel users (role 'siswa', email dummy) & tabel wargas.
+     */
     protected function findOrCreateReporter(string $channel, string $senderId, string $senderName): User
     {
         if ($channel === 'telegram') {
+            // Jika chat_id Telegram sudah pernah lapor sebelumnya, pakai akun yang sudah ada
             $user = User::where('telegram_chat_id', $senderId)->first();
             if ($user) {
                 return $user;
             }
 
+            // Belum ada -> langsung insert akun User baru (email dummy tg_...) + data Warga
             $user = User::create([
                 'name' => $senderName,
                 'email' => 'tg_' . preg_replace('/[^0-9a-zA-Z]/', '', $senderId) . '@wikrama.sch.id',
@@ -399,6 +415,7 @@ class TicketIntakeService
         }
 
         if ($channel === 'web') {
+            // Untuk web chat tanpa login, identitas dibuat dari hash session/IP (WEB-XXXXXXXX)
             $cleanWebId = preg_replace('/[^0-9a-zA-Z_-]/', '', $senderId) ?: 'guest';
             $webCode = 'WEB-' . strtoupper(substr(md5($cleanWebId), 0, 8));
             $user = User::where('nomor_induk', $webCode)->first();
@@ -406,6 +423,7 @@ class TicketIntakeService
                 return $user;
             }
 
+            // Belum ada -> buat akun User (email dummy web_...) + data Warga
             $user = User::create([
                 'name' => $senderName,
                 'email' => 'web_' . strtolower(substr(md5($cleanWebId), 0, 8)) . '@wikrama.sch.id',
@@ -425,13 +443,14 @@ class TicketIntakeService
             return $user;
         }
 
-        // WhatsApp
+        // WhatsApp: bersihkan nomor pengirim dari Fonnte jadi angka saja, lalu cek di tabel users
         $cleanPhone = preg_replace('/[^0-9]/', '', $senderId) ?: $senderId;
         $user = User::where('phone_number', $cleanPhone)->first();
         if ($user) {
             return $user;
         }
 
+        // Belum pernah lapor -> otomatis buat akun User (email dummy wa_...) & simpan nomor WA ke users + wargas
         $user = User::create([
             'name' => $senderName,
             'email' => 'wa_' . $cleanPhone . '@wikrama.sch.id',
@@ -490,6 +509,21 @@ class TicketIntakeService
         ?int $assetId
     ): void {
         $detail = $ai['detail'] ?? [];
+        $isLostItem = $deptCode === 'KEAMANAN'
+            || str_contains(mb_strtolower((string) $ticket->kategori), 'hilang')
+            || (($detail['jenis_laporan'] ?? '') === 'hilang');
+
+        if ($isLostItem) {
+            TicketLostFoundDetail::create([
+                'ticket_id' => $ticket->id,
+                'jenis_laporan' => ($detail['jenis_laporan'] ?? 'hilang') === 'temuan' ? 'temuan' : 'hilang',
+                'nama_barang' => $detail['nama_barang'] ?? 'Barang Pribadi',
+                'ciri_barang' => $detail['ciri_barang'] ?? $ticket->masalah_baku,
+                'lokasi_kejadian' => $ticket->lokasi,
+                'claim_status' => 'unclaimed',
+            ]);
+            return;
+        }
 
         if ($deptCode === 'SARPRAS') {
             TicketSarprasDetail::create([
@@ -500,18 +534,6 @@ class TicketIntakeService
                 'tingkat_kerusakan' => in_array($detail['tingkat_kerusakan'] ?? '', ['ringan', 'sedang', 'berat'], true)
                     ? $detail['tingkat_kerusakan']
                     : 'sedang',
-            ]);
-            return;
-        }
-
-        if ($deptCode === 'KEAMANAN') {
-            TicketLostFoundDetail::create([
-                'ticket_id' => $ticket->id,
-                'jenis_laporan' => ($detail['jenis_laporan'] ?? 'hilang') === 'temuan' ? 'temuan' : 'hilang',
-                'nama_barang' => $detail['nama_barang'] ?? 'Barang Pribadi',
-                'ciri_barang' => $detail['ciri_barang'] ?? $ticket->masalah_baku,
-                'lokasi_kejadian' => $ticket->lokasi,
-                'claim_status' => 'unclaimed',
             ]);
             return;
         }

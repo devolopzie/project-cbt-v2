@@ -85,3 +85,8 @@ RINGKASAN PERTANYAAN CONTROLLER (TiketController, LogPesanController, PublicPort
    - clone $publicQuery di getPublicStats()
      -> Alasan: Objek query Eloquent berubah saat dimodifikasi, jadi di-clone agar 1 query dasar
         bisa dipakai ulang untuk hitung total, selesai, proses, dan 3 tiket terbaru.
+
+
+is_array($pendingDraft) → $pendingDraft bentuknya array (artinya memang ada data draf di Cache, bukan null).
+&& → DAN
+!empty($pendingDraft['message']) → isi 'message' di dalam array itu tidak kosong (! = tidak, empty = kosong).

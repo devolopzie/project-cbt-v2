@@ -79,7 +79,7 @@ class DatabaseSeeder extends Seeder
             'is_confidential_default' => false,
         ]);
         $catHilang = Category::create([
-            'department_id' => $keamanan->id,
+            'department_id' => $sarpras->id,
             'name' => 'Barang Hilang',
             'default_priority' => 'Sedang',
             'sla_hours' => 24,
@@ -369,10 +369,10 @@ class DatabaseSeeder extends Seeder
             'delivery_status' => 'processed',
         ]);
 
-        // Tiket 3: KEAMANAN - Lost & Found (pending, unclaimed)
+        // Tiket 3: SARPRAS - Barang Hilang (dibaca, unclaimed)
         $t3 = Ticket::create([
             'user_id' => $siswa2->id,
-            'department_id' => $keamanan->id,
+            'department_id' => $sarpras->id,
             'category_id' => $catHilang->id,
             'kategori' => 'Barang Hilang',
             'ruangan' => 'Lapangan Utama',
@@ -381,8 +381,8 @@ class DatabaseSeeder extends Seeder
             'masalah_baku' => 'Laporan kehilangan tumbler warna biru dongker di area Lapangan Utama seusai jam olahraga.',
             'prioritas' => 'Sedang',
             'status' => 'dibaca',
-            'petugas' => 'Pak Dedi (Pos Satpam)',
-            'assigned_to' => $adminKeamanan->id,
+            'petugas' => 'Pak Budi (Sarpras)',
+            'assigned_to' => $adminSarpras->id,
             'rangkuman_ai' => 'Laporan barang hilang berupa tumbler biru dongker di Lapangan Utama.',
             'source_channel' => 'telegram',
             'is_confidential' => false,

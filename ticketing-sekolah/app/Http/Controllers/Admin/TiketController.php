@@ -208,19 +208,22 @@ class TiketController extends Controller
 
     protected function ensureDivisionDetail(Ticket $ticket, string $deptCode): void
     {
-        if ($deptCode === 'SARPRAS' && !$ticket->sarprasDetail) {
+        $isLostItem = $deptCode === 'KEAMANAN' || str_contains(strtolower($ticket->kategori ?? ''), 'hilang');
+
+        if ($isLostItem && !$ticket->lostFoundDetail) {
+            TicketLostFoundDetail::create([
+                'ticket_id' => $ticket->id,
+                'jenis_laporan' => str_contains(strtolower($ticket->kategori ?? ''), 'temu') ? 'temuan' : 'hilang',
+                'nama_barang' => $ticket->kategori ?: 'Barang Hilang',
+                'ciri_barang' => $ticket->masalah_asli,
+                'lokasi_kejadian' => $ticket->lokasi ?? $ticket->ruangan,
+                'claim_status' => $ticket->status === 'selesai' ? 'claimed' : 'unclaimed',
+            ]);
+        } elseif ($deptCode === 'SARPRAS' && !$isLostItem && !$ticket->sarprasDetail) {
             TicketSarprasDetail::create([
                 'ticket_id' => $ticket->id,
                 'nama_aset' => $ticket->kategori ?: 'Fasilitas Sekolah',
                 'tingkat_kerusakan' => $ticket->prioritas === 'Tinggi' ? 'berat' : 'sedang',
-            ]);
-        } elseif ($deptCode === 'KEAMANAN' && !$ticket->lostFoundDetail) {
-            TicketLostFoundDetail::create([
-                'ticket_id' => $ticket->id,
-                'jenis_laporan' => str_contains(strtolower($ticket->kategori ?? ''), 'temu') ? 'temuan' : 'hilang',
-                'nama_barang' => $ticket->kategori ?: 'Barang Laporan',
-                'lokasi_kejadian' => $ticket->lokasi ?? $ticket->ruangan,
-                'claim_status' => $ticket->status === 'selesai' ? 'claimed' : 'unclaimed',
             ]);
         } elseif ($deptCode === 'KESISWAAN' && !$ticket->kesiswaanDetail) {
             TicketKesiswaanDetail::create([

@@ -52,9 +52,6 @@ class AdminAuthController extends Controller
         ])->onlyInput('email');
     }
 
-    /**
-     * Quick Demo Switcher untuk memudahkan demo 4 role (Super Admin + 3 Admin Divisi).
-     */
     public function demoLogin(Request $request)
     {
         $request->validate([

@@ -140,8 +140,8 @@ Analisis pesan laporan warga sekolah berikut lalu kembalikan HANYA JSON valid (t
 }
 
 Aturan Routing:
-- SARPRAS: kerusakan fasilitas, AC, listrik, lampu, proyektor, meja/kursi, toilet, WiFi, komputer lab.
-- KEAMANAN: barang hilang, barang temuan (Lost & Found), keamanan lingkungan, kehilangan helm/tumbler/HP/kunci/dompet.
+- SARPRAS: kerusakan fasilitas (AC, listrik, lampu, proyektor, meja/kursi, toilet, WiFi, komputer lab) DAN semua laporan barang hilang / kehilangan barang (kategori wajib: "Barang Hilang", detail.jenis_laporan: "hilang").
+- KEAMANAN: barang temuan (ditemukan/nemu barang), keamanan lingkungan sekolah, penjagaan pos satpam.
 - KESISWAAN: bullying/perundungan, pemalakan, konflik siswa, stres/curhat/konseling, aduan perilaku siswa. WAJIB is_confidential = true.
 
 Pesan warga:
@@ -221,26 +221,45 @@ PROMPT;
             ];
         }
 
-        // 2. Deteksi KEAMANAN (Lost & Found)
-        $keamananKeywords = [
+        // 2. Deteksi BARANG HILANG (masuk SARPRAS) vs BARANG TEMUAN / KEAMANAN (masuk KEAMANAN)
+        $itemKeywords = [
             'hilang', 'kehilangan', 'ketinggalan', 'tertinggal', 'nemu', 'menemukan', 'temuan',
             'ditemukan', 'lost', 'found', 'satpam', 'keamanan', 'pencurian', 'maling',
             'dompet', 'tumbler', 'botol minum', 'kunci', 'flashdisk', 'helm', 'kartu pelajar', 'jaket', 'hp hilang',
         ];
-        if ($this->containsAny($lower, $keamananKeywords)) {
-            $isTemuan = $this->containsAny($lower, ['nemu', 'menemukan', 'temuan', 'ditemukan', 'tertinggal']);
+        if ($this->containsAny($lower, $itemKeywords)) {
+            $isTemuan = $this->containsAny($lower, ['nemu', 'menemukan', 'temuan', 'ditemukan']);
+            $isSecurityOnly = !$this->containsAny($lower, ['hilang', 'kehilangan', 'ketinggalan'])
+                && $this->containsAny($lower, ['satpam', 'keamanan', 'pencurian', 'maling']);
             $barang = $this->extractLostItem($message);
 
+            if ($isTemuan || $isSecurityOnly) {
+                return [
+                    'department_code' => 'KEAMANAN',
+                    'kategori' => $isTemuan ? 'Barang Temuan' : 'Keamanan Lingkungan',
+                    'prioritas' => $isSecurityOnly ? 'Tinggi' : 'Rendah',
+                    'ruangan' => $this->extractRoom($message) ?? 'Area Sekolah',
+                    'masalah_baku' => ($isTemuan ? 'Laporan penemuan barang: ' : 'Laporan keamanan sekolah: ') . trim($message),
+                    'rangkuman_ai' => ($isTemuan ? 'Barang temuan' : 'Laporan keamanan') . " ({$barang}) diteruskan ke Divisi Keamanan / Pos Satpam.",
+                    'is_confidential' => false,
+                    'detail' => [
+                        'jenis_laporan' => 'temuan',
+                        'nama_barang' => $barang,
+                        'ciri_barang' => trim($message),
+                    ],
+                ];
+            }
+
             return [
-                'department_code' => 'KEAMANAN',
-                'kategori' => $isTemuan ? 'Barang Temuan' : 'Barang Hilang',
-                'prioritas' => $this->containsAny($lower, ['pencurian', 'maling', 'hp', 'laptop', 'dompet']) ? 'Tinggi' : ($isTemuan ? 'Rendah' : 'Sedang'),
+                'department_code' => 'SARPRAS',
+                'kategori' => 'Barang Hilang',
+                'prioritas' => $this->containsAny($lower, ['hp', 'laptop', 'dompet', 'kunci']) ? 'Tinggi' : 'Sedang',
                 'ruangan' => $this->extractRoom($message) ?? 'Area Sekolah',
-                'masalah_baku' => ($isTemuan ? 'Laporan penemuan barang: ' : 'Laporan kehilangan barang: ') . trim($message),
-                'rangkuman_ai' => ($isTemuan ? 'Barang temuan' : 'Laporan kehilangan') . " ({$barang}) diteruskan ke Divisi Keamanan / Pos Satpam.",
+                'masalah_baku' => 'Laporan kehilangan barang: ' . trim($message),
+                'rangkuman_ai' => "Laporan barang hilang ({$barang}) diteruskan ke Divisi Sarpras (Halaman Barang Hilang).",
                 'is_confidential' => false,
                 'detail' => [
-                    'jenis_laporan' => $isTemuan ? 'temuan' : 'hilang',
+                    'jenis_laporan' => 'hilang',
                     'nama_barang' => $barang,
                     'ciri_barang' => trim($message),
                 ],

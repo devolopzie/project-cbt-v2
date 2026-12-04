@@ -1,4 +1,4 @@
-# User Manual — Sistem Helpdesk AI Terpadu Sekolah (Multi-Divisi)
+# User Manual — Sistem Aduanku.AI Terpadu Sekolah (Multi-Divisi)
 
 **Proyek:** `ticketing-sekolah` — SMK Wikrama Bogor  
 **Arsitektur:** Laravel 13 + SQLite (15 Tabel & SQL Trigger) + AI Smart Router (Gemini + Fallback) + Multi-Channel Bot (Telegram & WhatsApp Fonnte)
@@ -12,8 +12,8 @@ Halaman Login (`/login`) menyediakan fitur **Quick Demo Switcher** untuk berpind
 | Role | Email | Password | Hak Akses |
 | :--- | :--- | :--- | :--- |
 | **Super Admin** | `superadmin@wikrama.sch.id` | `password123` | Melihat seluruh divisi, filter divisi, **Oper/Disposisi Divisi**, export PDF/CSV, kelola warga, lihat semua log pesan. |
-| **Admin Sarpras** | `sarpras@wikrama.sch.id` | `password123` | Hanya mengelola tiket divisi **Sarana & Prasarana** (kerusakan fasilitas & aset). |
-| **Admin Keamanan** | `keamanan@wikrama.sch.id` | `password123` | Hanya mengelola tiket divisi **Keamanan & Lost & Found** (barang hilang/temuan). |
+| **Admin Sarpras** | `sarpras@wikrama.sch.id` | `password123` | Mengelola tiket kerusakan fasilitas/aset divisi **Sarana & Prasarana** serta seluruh laporan **Barang Hilang** (yang otomatis tampil di halaman publik `/barang-hilang`). |
+| **Admin Keamanan** | `keamanan@wikrama.sch.id` | `password123` | Mengelola tiket divisi **Keamanan & Barang Temuan** (penemuan barang & keamanan lingkungan sekolah). |
 | **Admin BK/Kesiswaan** | `kesiswaan@wikrama.sch.id` | `password123` | Hanya mengelola tiket rahasia divisi **Kesiswaan & BK** (bullying & konseling). |
 
 ---
@@ -28,14 +28,15 @@ Halaman Login (`/login`) menyediakan fitur **Quick Demo Switcher** untuk berpind
 
 ### B. Mengirim Laporan via Bot Telegram (`@lapwik_bot`) atau WhatsApp
 1. Kirim pesan biasa dalam bahasa sehari-hari ke Bot Helpdesk AI (tidak perlu memilih menu rumit).
-   - Contoh **SARPRAS:** `"AC di Lab PPLG 1 bocor parah airnya menetes ke meja komputer"`
-   - Contoh **KEAMANAN:** `"Saya kehilangan tumbler biru dongker di Lapangan Utama"`
+   - Contoh **SARPRAS:** `"AC di Lab PPLG 1 bocor parah airnya menetes ke meja komputer"` atau `"Saya kehilangan tumbler biru dongker di Lapangan Utama"`
+   - Contoh **KEAMANAN:** `"Menemukan flashdisk hitam di PC 12 Lab PPLG 2"`
    - Contoh **KESISWAAN & BK:** `"Bu saya mau lapor rahasia, ada siswa yang memalak di koridor lantai 2"`
 2. **AI Smart Router** (Google Gemini + fallback lokal `smartHybridAnalyze()`) otomatis menentukan divisi tujuan, kategori, prioritas (`Rendah`/`Sedang`/`Tinggi`), lokasi/aset, dan status kerahasiaan (`is_confidential = true` untuk Kesiswaan/BK).
 3. Bot membalas otomatis dengan **Kode Tiket** (misal `#TK-00007`) beserta tautan pelacakan.
 
-### C. Melacak Tiket & Memberi Rating di Portal Publik (`/` & `/lacak-tiket`)
-1. Buka beranda `/` untuk melihat transparansi penanganan terkini *(tiket rahasia `is_confidential = true` otomatis disembunyikan)*.
+### C. Melihat Daftar Barang Hilang Publik (`/barang-hilang`) & Lacak Tiket (`/lacak-tiket`)
+1. Buka `/barang-hilang` dari menu navigasi atas untuk melihat seluruh output laporan **Barang Hilang** dari Divisi Sarpras (lengkap dengan foto, lokasi, ciri barang, pencarian, dan status `Belum Ditemukan` / `Sudah Ditemukan`).
+2. Buka beranda `/` untuk melihat transparansi penanganan terkini *(tiket rahasia `is_confidential = true` otomatis disembunyikan)*.
 2. Masukkan nomor tiket di kotak pencarian (misal `1` atau `TK-00001`), lalu klik **Lacak Tiket**.
 3. Sistem menampilkan progress stepper (`Diterima → Ditangani → Selesai`), lokasi, nama **Petugas**, serta dokumentasi foto lampiran.
    - *Perlindungan Privasi:* Jika tiket bersifat rahasia (misal `#TK-00005`), isi laporan dan lokasi otomatis **disensor** di portal publik.

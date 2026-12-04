@@ -213,6 +213,7 @@
                 <a href="{{ route('home') }}#divisi" data-lenis-scroll="#divisi" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Divisi</a>
                 <a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Alur Layanan</a>
                 <a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Lacak Tiket</a>
+                <a href="{{ route('barang_hilang') }}" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg transition-colors {{ request()->routeIs('barang_hilang') ? 'text-[#1D4ED8] bg-blue-50' : 'hover:text-[#0F172A] hover:bg-slate-100' }}">Barang Hilang</a>
             </nav>
 
             <!-- Right: Auth, Primary CTA & Mobile Toggle -->
@@ -236,6 +237,7 @@
                 <a href="{{ route('home') }}#divisi" data-lenis-scroll="#divisi" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Empat Divisi Layanan</a>
                 <a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Alur &amp; Privasi</a>
                 <a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Lacak Status Tiket</a>
+                <a href="{{ route('barang_hilang') }}" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Barang Hilang (Sarpras)</a>
                 <div class="my-1 border-t border-slate-200"></div>
                 <a href="{{ route('login') }}" class="px-3.5 py-3 min-h-[44px] rounded-lg text-[#1E3A8A] hover:bg-blue-50 transition-colors">Masuk Portal Admin</a>
             </nav>
@@ -272,6 +274,7 @@
                         <li><a href="{{ route('home') }}#divisi" data-lenis-scroll="#divisi" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">4 Divisi Layanan</a></li>
                         <li><a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Alur &amp; Privasi</a></li>
                         <li><a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Lacak Status Tiket</a></li>
+                        <li><a href="{{ route('barang_hilang') }}" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Barang Hilang (Sarpras)</a></li>
                         <li><a href="{{ route('login') }}" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Portal Admin</a></li>
                     </ul>
                 </div>

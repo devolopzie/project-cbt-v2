@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\TicketFeedback;
 use App\Services\AiTicketClassifierService;
@@ -45,6 +46,49 @@ class PublicPortalController extends Controller
         }
 
         return view('welcome', array_merge($this->getPublicStats(), compact('ticket', 'searched', 'nomor')));
+    }
+
+    public function barangHilang(Request $request)
+    {
+        $sarpras = Department::where('code', 'SARPRAS')->first();
+        $statusFilter = $request->query('status');
+        $search = trim((string) $request->query('q', ''));
+
+        $baseQuery = Ticket::publicVisible()
+            ->with(['user', 'department', 'lostFoundDetail', 'attachments'])
+            ->when($sarpras, fn ($q) => $q->where('department_id', $sarpras->id))
+            ->where(function ($q) {
+                $q->where('kategori', 'like', '%Barang Hilang%')
+                    ->orWhereHas('lostFoundDetail', fn ($d) => $d->where('jenis_laporan', 'hilang'));
+            });
+
+        $allLost = (clone $baseQuery)->get();
+        $totalBarangHilang = $allLost->count();
+        $belumDitemukan = $allLost->where('status', '!=', 'selesai')->count();
+        $sudahDitemukan = $allLost->where('status', 'selesai')->count();
+
+        $tickets = (clone $baseQuery)
+            ->when($statusFilter === 'belum', fn ($q) => $q->where('status', '!=', 'selesai'))
+            ->when($statusFilter === 'selesai', fn ($q) => $q->where('status', 'selesai'))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('ruangan', 'like', "%{$search}%")
+                        ->orWhere('masalah_baku', 'like', "%{$search}%")
+                        ->orWhere('masalah_asli', 'like', "%{$search}%")
+                        ->orWhereHas('lostFoundDetail', fn ($d) => $d->where('nama_barang', 'like', "%{$search}%"));
+                });
+            })
+            ->latest()
+            ->get();
+
+        return view('barang_hilang', compact(
+            'tickets',
+            'statusFilter',
+            'search',
+            'totalBarangHilang',
+            'belumDitemukan',
+            'sudahDitemukan'
+        ));
     }
 
     public function storeFeedback(Request $request, Ticket $ticket)

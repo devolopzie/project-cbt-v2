@@ -118,7 +118,7 @@ class HelpdeskMultiDivisiTest extends TestCase
         $keamananDept = Department::where('code', 'KEAMANAN')->firstOrFail();
 
         $this->assertEquals(6, Ticket::forAdmin($super)->count());
-        $this->assertEquals(2, Ticket::forAdmin($sarpras)->count());
+        $this->assertEquals(3, Ticket::forAdmin($sarpras)->count());
 
         // Admin divisi ditolak saat mencoba oper divisi (403)
         $this->actingAs($sarpras)
@@ -247,5 +247,35 @@ class HelpdeskMultiDivisiTest extends TestCase
 
         $this->actingAs($super)->delete('/tiket/' . $keamananTicket->id)->assertRedirect();
         $this->actingAs($super)->delete('/tiket/' . $bkTicket->id)->assertRedirect();
+    }
+
+    public function test_barang_hilang_routes_to_sarpras_and_renders_dedicated_page(): void
+    {
+        // 1. Chatbot / Webhook laporan kehilangan masuk ke SARPRAS + kategori Barang Hilang
+        $resLost = $this->withHeaders(['X-Telegram-Bot-Api-Secret-Token' => 'test-tg-secret'])
+            ->postJson('/api/webhook/telegram', [
+                'message' => [
+                    'chat' => ['id' => 999888, 'type' => 'private'],
+                    'from' => ['first_name' => 'Rafi'],
+                    'text' => 'Saya kehilangan dompet coklat di kantin sekolah',
+                ],
+            ]);
+
+        $resLost->assertOk()
+            ->assertJsonPath('result.department', 'SARPRAS')
+            ->assertJsonPath('result.type', 'ticket_created');
+
+        $ticketId = $resLost->json('result.ticket.id');
+        $ticket = Ticket::with('lostFoundDetail')->findOrFail($ticketId);
+        $this->assertEquals('Barang Hilang', $ticket->kategori);
+        $this->assertEquals('hilang', $ticket->lostFoundDetail?->jenis_laporan);
+
+        // 2. Halaman publik /barang-hilang dapat diakses tanpa login & hanya menampilkan barang hilang Sarpras
+        $this->get('/barang-hilang')
+            ->assertOk()
+            ->assertSee($ticket->kode_tiket)
+            ->assertSee('Tumbler Biru Dongker')
+            ->assertDontSee('Flashdisk SanDisk 32GB')
+            ->assertDontSee('dipalak');
     }
 }
