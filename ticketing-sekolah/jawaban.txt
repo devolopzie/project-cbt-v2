@@ -1,0 +1,87 @@
+RINGKASAN OPERATOR (AdminDashboardController.php)
+===================================================
+1. ??   : Cek NULL saja -> isi nilai default.
+          Pengganti: if ($x === null) $x = 'Umum';
+          Jika dihapus: Error "Undefined array key" / hasil kosong.
+
+2. ?:   : Cek KOSONG (null, "", 0) -> isi nilai cadangan.
+          Pengganti: if (empty($x)) $x = null;
+          Jika dihapus: Teks kosong "" tetap tersimpan ke DB.
+
+3. ?->  : Pelindung objek NULL sebelum ambil ->properti/method.
+          Pengganti: if ($obj !== null) $obj->name;
+          Jika dihapus: Fatal Error "Attempt to read property on null".
+
+4. ? :  : Percabangan singkat 1 baris (if-else versi pendek).
+          Pengganti: if (...) { ... } else { ... }
+          Jika dihapus: Contoh ($total > 0 ? ... : 0) -> Error bagi nol!
+
+5. &&   : Syarat wajib semua benar.
+          Pengganti: if bersarang (if di dalam if).
+          Jika dihapus: Baris lostFoundDetail->update() crash jika tiket bukan Keamanan.
+
+6. !    : Membalik logika (true <-> false).
+          Pengganti: === false
+          Jika dihapus: Logika kebalik (Super Admin malah diblokir 403).
+
+7. ===  : Sama persis (nilai + tipe data harus sama).
+          Pengganti: == (tidak cek tipe data).
+          Jika dihapus: PHP bisa salah anggap teks/boolean sama dengan 0.
+
+8. >=   : Lebih dari atau sama dengan (batas angka ikut dihitung).
+          Pengganti: > (angka batas tidak ikut).
+          Jika dihapus: Hari ini (i = 0) hilang dari grafik tren.
+9. () buat putch kalau {} buat id
+
+
+ANALISIS PERTANYAAN JEBAKAN GURU ("KENAPA GA PAKE YANG SIMPEL AJA?")
+====================================================================
+Prinsip jawab: SETUJUI dulu cara simpel beliau, lalu kasih 1 alasan kuat (anti-error & ringkas).
+
+1. "Kenapa pakai ??, ?->, ?: sih? Kan tinggal pakai if-else biasa lebih gampang dibaca!"
+   Jawab: "Betul Pak/Bu, pakai if-else biasa hasilnya sama persis. Saya pakai ?? dan ?-> supaya lebih ringkas (1 baris gantiin 4 baris if) dan menjaga supaya tidak lupa ngecek data null yang sering bikin web error pas lagi demo."
+
+2. "Kenapa pakai === (sama dengan 3), kenapa nggak == (sama dengan 2) aja?"
+   Jawab: "Kalau di PHP biasa memang cukup ==, Pak/Bu. Pakai === itu cuma buat jaga-jaga biar PHP tidak salah menyamakan angka 0 dengan string kosong atau false."
+
+3. "Kenapa pakai DB::transaction() segala? Tinggal save() biasa aja kan bisa!"
+   Jawab: "Bisa Pak/Bu pakai save() biasa. Bedanya, karena tiket saya simpan ke beberapa tabel sekaligus (tiket + detail + riwayat), DB::transaction() dipakai biar kalau salah satu gagal, data nggak masuk setengah-setengah."
+
+4. "Kenapa banyak arrow function fn($q) => ...? Ribet banget!"
+   Jawab: "Itu cuma penulisan singkat dari function($q) { return ...; } Pak/Bu, biar kodenya tidak terlalu panjang ke bawah."
+
+
+RINGKASAN PERTANYAAN CONTROLLER (TiketController, LogPesanController, PublicPortalController)
+=============================================================================================
+1. fn ($q) => ... (TiketController.php & LogPesanController.php)
+   - Apa itu : Arrow Function (PHP 7.4+), cara singkat nulis fungsi anonim 1 baris
+               pengganti function ($q) use ($var) { return ...; }.
+   - Alasan  : Kode filter query di ->when(...) tetap ringkas 1 baris, dan variabel luar
+               otomatis terbaca tanpa perlu nulis use (...). (Kalau multi-baris baru
+               pakai function (...) use (...) biasa).
+
+2. exists:departments,id (TiketController.php L52)
+   - Apa itu : Aturan validasi bawaan Laravel (format: exists:nama_tabel,nama_kolom).
+               Mengecek apakah ID yang dikirim form benar-benar ada di tabel departments.
+   - Alasan  : Mencegah error database (foreign key) kalau ada input ID palsu / tidak valid
+               (misalnya diubah lewat Inspect Element).
+
+3. trim($validated['ruangan']) (TiketController.php L82)
+   - Apa itu : Fungsi bawaan PHP untuk menghapus spasi, tab, atau enter di awal dan akhir teks.
+   - Alasan  : Data ruangan yang masuk ke database tetap bersih, supaya "Lab RPL 1" dan
+               "Lab RPL 1 " tidak terbaca sebagai dua ruangan berbeda saat difilter/statistik.
+
+4. Alur & Sintaks di PublicPortalController.php
+   - preg_replace('/[^0-9]/', '', $nomor) : Hapus karakter selain angka pada input lacak tiket
+     -> Alasan: User bisa mengetik "#TK-00012" atau "12", tetap ketemu ID 12 di database.
+   - Sensor is_confidential di lacakTiket() : Menyembunyikan lokasi, kategori, & isi masalah
+     -> Alasan: Melindungi privasi laporan rahasia (Kesiswaan/BK) agar tidak bisa diintip publik.
+   - TicketFeedback::updateOrCreate(...) : Update jika ulasan sudah ada, buat baru jika belum
+     -> Alasan: 1 tiket maksimal punya 1 rating kepuasan (tidak dobel).
+   - webChat() pakai session (web_chat_pending_report / web_chat_pending_photo) & Closure $submitTicket
+     -> Alasan: Bot menahan draf laporan sementara di session untuk menanyakan foto bukti dulu
+        sebelum resmi membuat tiket; $submitTicket dibuat Closure agar tidak duplikasi kode
+        di 3 jalur pengiriman tiket.
+   - clone $publicQuery di getPublicStats()
+     -> Alasan: Objek query Eloquent berubah saat dimodifikasi, jadi di-clone agar 1 query dasar
+        bisa dipakai ulang untuk hitung total, selesai, proses, dan 3 tiket terbaru.

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Helpdesk AI Terpadu Sekolah</title>
+    <title>Laporan Aduanku.AI Terpadu Sekolah</title>
     <style>
         @page { margin: 22px 24px; }
         body {
@@ -95,7 +95,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>Laporan Helpdesk AI Terpadu — SMK Wikrama Bogor</h1>
+        <h1>Laporan Aduanku.AI Terpadu — SMK Wikrama Bogor</h1>
         <p class="sub">Dokumen Rekapitulasi Tiket Multi-Divisi (Digenerate Resmi via Laravel DomPDF)</p>
     </div>
 
@@ -182,7 +182,7 @@
     </table>
 
     <div class="footer">
-        Sistem Helpdesk AI Terpadu Multi-Divisi — SMK Wikrama Bogor | Dicetak otomatis oleh sistem
+        Sistem Aduanku.AI Terpadu Multi-Divisi — SMK Wikrama Bogor | Dicetak otomatis oleh sistem
     </div>
 </body>
 </html>

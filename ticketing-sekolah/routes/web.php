@@ -26,8 +26,8 @@ Route::middleware(['auth', AdminMiddleware::class])->group(function () {
     // CRUD Master Data Warga
     Route::resource('warga', \App\Http\Controllers\Admin\WargaController::class)->except(['create', 'show', 'edit']);
     
-    // Data Tiket & Log Pesan AI
-    Route::get('/tiket', [\App\Http\Controllers\Admin\TiketController::class, 'index'])->name('tiket.index');
+    // CRUD Data Tiket Laporan (Manual Admin) & Log Pesan AI
+    Route::resource('tiket', \App\Http\Controllers\Admin\TiketController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/log-pesan', [\App\Http\Controllers\Admin\LogPesanController::class, 'index'])->name('log_pesan.index');
 });
 

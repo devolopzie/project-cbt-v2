@@ -6,29 +6,28 @@ use App\Models\Ticket;
 use App\Models\TicketFeedback;
 use App\Services\AiTicketClassifierService;
 use App\Services\TicketIntakeService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PublicPortalController extends Controller
 {
     public function index()
     {
-        $publicStats = $this->getPublicStats();
-        $ticket = null;
-        $searched = false;
-
-        return view('welcome', array_merge($publicStats, compact('ticket', 'searched')));
+        return view('welcome', array_merge($this->getPublicStats(), [
+            'ticket' => null,
+            'searched' => false,
+        ]));
     }
 
     public function lacakTiket(Request $request)
     {
-        $nomor = $request->query('ticket_id');
+        $nomor = trim((string) $request->query('ticket_id', ''));
+        $searched = $nomor !== '';
         $ticket = null;
-        $searched = false;
 
-        if ($nomor !== null && trim((string) $nomor) !== '') {
-            $searched = true;
-            $cleanId = preg_replace('/[^0-9]/', '', (string) $nomor);
-            if ($cleanId) {
+        if ($searched) {
+            $cleanId = preg_replace('/[^0-9]/', '', $nomor);
+            if ($cleanId !== '') {
                 $ticket = Ticket::with([
                     'user',
                     'assignee',
@@ -42,47 +41,12 @@ class PublicPortalController extends Controller
         }
 
         if ($request->ajax() || $request->wantsJson()) {
-            if ($ticket) {
-                $isConfidential = (bool) $ticket->is_confidential;
-                $deptName = $ticket->department?->name ?? 'Helpdesk Sekolah';
-                $petugas = $ticket->petugas ?: ($ticket->assignee?->name ?? 'Tim ' . $deptName);
-
-                return response()->json([
-                    'success' => true,
-                    'data' => [
-                        'id' => $ticket->id,
-                        'kode' => $ticket->kode_tiket,
-                        'divisi' => $deptName,
-                        'is_confidential' => $isConfidential,
-                        'ruangan' => $isConfidential ? 'Area Terlindungi (Privasi BK)' : ($ticket->lokasi ?? $ticket->ruangan ?? 'Umum'),
-                        'kategori' => $isConfidential ? 'Laporan Rahasia' : $ticket->kategori,
-                        'prioritas' => $ticket->prioritas,
-                        'status' => $ticket->status,
-                        'masalah' => $isConfidential
-                            ? 'Konten laporan ini bersifat RAHASIA dan dilindungi oleh Divisi Kesiswaan & BK. Hanya status penanganan yang ditampilkan di portal publik.'
-                            : ($ticket->masalah_baku ?: $ticket->masalah_asli),
-                        'rangkuman' => $isConfidential ? null : $ticket->rangkuman_ai,
-                        'created_at' => $ticket->created_at ? $ticket->created_at->format('d M Y, H:i') : '-',
-                        'updated_at' => $ticket->updated_at ? $ticket->updated_at->format('d M Y, H:i') : '-',
-                        'teknisi' => $petugas,
-                    ],
-                ]);
-            }
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Laporan tiket #' . e((string) $nomor) . ' tidak ditemukan dalam sistem.',
-            ], 404);
+            return $this->jsonTrackingResponse($ticket, $nomor);
         }
 
-        $publicStats = $this->getPublicStats();
-
-        return view('welcome', array_merge($publicStats, compact('ticket', 'searched', 'nomor')));
+        return view('welcome', array_merge($this->getPublicStats(), compact('ticket', 'searched', 'nomor')));
     }
 
-    /**
-     * Menyimpan rating kepuasan pelapor (1-5 bintang) pada tiket berstatus selesai.
-     */
     public function storeFeedback(Request $request, Ticket $ticket)
     {
         if ($ticket->status !== 'selesai') {
@@ -111,9 +75,12 @@ class PublicPortalController extends Controller
     }
 
     /**
-     * Endpoint Web Chatbot Widget dengan konfirmasi kelengkapan foto sebelum membuat tiket.
+     * Web Chatbot sederhana:
+     * 1. Cek sapaan -> balas ramah.
+     * 2. Jika laporan belum disertai foto -> simpan draf di session & tanya dulu.
+     * 3. Jika sudah ada foto atau user pilih "Tidak Ada Foto" -> buat tiket via TicketIntakeService.
      */
-    public function webChat(Request $request, TicketIntakeService $intake, AiTicketClassifierService $classifier)
+    public function webChat(Request $request, TicketIntakeService $intake, AiTicketClassifierService $classifier): JsonResponse
     {
         $validated = $request->validate([
             'message' => 'nullable|string|max:1500',
@@ -121,170 +88,152 @@ class PublicPortalController extends Controller
             'foto' => 'nullable|image|max:4096',
         ]);
 
-        $rawMessage = trim((string) ($validated['message'] ?? ''));
-        $hasFoto = $request->hasFile('foto');
+        $message = trim((string) ($validated['message'] ?? ''));
+        $fotoPath = $request->hasFile('foto') ? $request->file('foto')->store('tickets/web', 'public') : null;
+        $senderName = trim((string) ($validated['sender_name'] ?? '')) ?: 'Warga Sekolah';
 
-        if ($rawMessage === '' && !$hasFoto) {
-            return response()->json([
-                'ok' => false,
-                'message' => 'Tulis pesan laporan atau lampirkan foto terlebih dahulu.',
-            ], 422);
+        if ($message === '' && !$fotoPath) {
+            return response()->json(['ok' => false, 'message' => 'Tulis pesan atau lampirkan foto dulu.'], 422);
         }
 
-        $fotoPath = $hasFoto ? $request->file('foto')->store('tickets/web', 'public') : null;
+        $lower = mb_strtolower($message);
+        $draft = $request->session()->get('web_chat_pending_report');
 
-        $senderName = trim((string) ($validated['sender_name'] ?? ''));
-        if ($senderName === '') {
-            $senderName = 'Warga Sekolah';
-        }
-
-        $pendingReport = $request->session()->get('web_chat_pending_report');
-        $pendingPhoto = $request->session()->get('web_chat_pending_photo');
-
-        $cleanLower = trim(mb_strtolower(preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $rawMessage)));
-        $cleanLower = preg_replace('/\s+/', ' ', $cleanLower);
-
-        // 0. Pembatalan laporan yang sedang menunggu konfirmasi foto
-        if ($pendingReport && in_array($cleanLower, ['batal', 'cancel', 'ga jadi', 'gajadi', 'tidak jadi', 'hapus'], true)) {
-            $request->session()->forget(['web_chat_pending_report', 'web_chat_pending_photo']);
-            return response()->json([
-                'ok' => true,
-                'type' => 'conversation',
-                'reply' => 'Baik, draf laporan sebelumnya dibatalkan. Silakan kirim laporan baru kapan saja jika ada kendala.',
-            ]);
-        }
-
-        $sessionKey = $request->session()->getId() ?: $request->ip();
-
-        // Helper closure untuk memanggil TicketIntakeService dan format JSON tiket
-        $submitTicket = function (string $finalMessage, string $finalSender, ?string $finalFoto) use ($intake, $sessionKey, $request) {
-            $request->session()->forget(['web_chat_pending_report', 'web_chat_pending_photo']);
-
-            $result = $intake->processIncomingMessage([
-                'channel' => 'web',
-                'sender_identifier' => 'web_' . $sessionKey,
-                'sender_name' => $finalSender,
-                'message' => $finalMessage,
-                'foto_path' => $finalFoto,
-                'skip_conversational_check' => true,
-            ]);
-
-            if (($result['type'] ?? '') === 'ticket_created' && isset($result['ticket'])) {
-                $ticket = $result['ticket'];
-                return response()->json([
-                    'ok' => true,
-                    'type' => 'ticket_created',
-                    'reply' => $finalFoto
-                        ? 'Foto bukti sudah terlampir! Laporan kamu resmi dicatat dan diteruskan ke divisi terkait.'
-                        : 'Baik, laporan kamu resmi dicatat tanpa foto dan langsung diteruskan ke divisi terkait.',
-                    'ticket' => [
-                        'id' => $ticket->id,
-                        'kode_tiket' => $ticket->kode_tiket,
-                        'department' => $ticket->department?->name ?? ($result['department'] ?? 'Helpdesk'),
-                        'department_code' => $result['department'] ?? 'SARPRAS',
-                        'kategori' => $ticket->is_confidential ? 'Laporan Rahasia' : $ticket->kategori,
-                        'prioritas' => $ticket->prioritas,
-                        'lokasi' => $ticket->is_confidential ? 'Area Terlindungi (Privasi BK)' : ($ticket->lokasi ?? 'Umum'),
-                        'is_confidential' => (bool) $ticket->is_confidential,
-                        'has_photo' => (bool) $finalFoto,
-                        'ai_provider' => $result['ai_provider'] ?? 'hybrid_fallback',
-                        'track_url' => route('lacak_tiket', ['ticket_id' => $ticket->id]) . '#lacak',
-                    ],
-                ]);
+        // Jika ada draf menunggu konfirmasi foto
+        if ($draft) {
+            if (in_array($lower, ['batal', 'cancel', 'gajadi', 'ga jadi'], true)) {
+                $request->session()->forget(['web_chat_pending_report', 'web_chat_pending_photo']);
+                return response()->json(['ok' => true, 'type' => 'conversation', 'reply' => 'Draf laporan dibatalkan. Silakan kirim laporan baru jika ada.']);
             }
 
-            return response()->json([
-                'ok' => true,
-                'type' => 'conversation',
-                'reply' => 'Laporan kamu belum bisa diproses. Boleh jelaskan ulang keluhan dan lokasinya?',
-            ]);
-        };
+            if ($fotoPath || $this->isNoPhotoReply($lower)) {
+                $finalText = $fotoPath && !in_array($lower, ['', 'ini fotonya', 'foto', 'ini'], true)
+                    ? $draft['message'] . ' (' . $message . ')'
+                    : $draft['message'];
 
-        // 1. Jika ada laporan tertunda yang menunggu konfirmasi foto
-        if (is_array($pendingReport) && !empty($pendingReport['message'])) {
-            $pendingText = (string) $pendingReport['message'];
-            $pendingSender = $senderName !== 'Warga Sekolah' ? $senderName : ($pendingReport['sender_name'] ?? 'Warga Sekolah');
-
-            // 1a. User mengunggah foto bukti sekarang -> gabungkan teks laporan + foto dan buat tiket!
-            if ($fotoPath !== null) {
-                $photoNoteTriggers = ['', 'ini fotonya', 'ini foto', 'foto', 'fotonya', 'lampiran', 'bukti', 'ini buktinya', 'sudah', 'ini'];
-                $combinedText = in_array($cleanLower, $photoNoteTriggers, true)
-                    ? $pendingText
-                    : $pendingText . ' (' . $rawMessage . ')';
-
-                return $submitTicket($combinedText, $pendingSender, $fotoPath);
-            }
-
-            // 1b. User mengonfirmasi TIDAK ADA foto -> buat tiket tanpa foto!
-            $noPhotoPhrases = [
-                'tidak ada', 'tidak ada foto', 'ga ada', 'gaada', 'ngga ada', 'nggak ada', 'gak ada',
-                'ga ada foto', 'ngga ada foto', 'tanpa foto', 'engga', 'enggak', 'tidak', 'no',
-                'skip', 'lewati', 'lanjut', 'langsung', 'langsung aja', 'buat tiket', 'ngga', 'ga', 'gak',
-            ];
-            if (in_array($cleanLower, $noPhotoPhrases, true) || str_contains($cleanLower, 'tidak ada foto') || str_contains($cleanLower, 'tanpa foto') || str_contains($cleanLower, 'ga ada foto')) {
-                return $submitTicket($pendingText, $pendingSender, null);
-            }
-
-            // 1c. User mengirim pesan lain sebelum menjawab ada foto atau tidak
-            if ($classifier->detectConversationalReply($rawMessage, $pendingSender) === null && mb_strlen($rawMessage) > 12) {
-                $pendingText .= '. ' . $rawMessage;
-                $request->session()->put('web_chat_pending_report', [
-                    'message' => $pendingText,
-                    'sender_name' => $pendingSender,
-                ]);
-                return response()->json([
-                    'ok' => true,
-                    'type' => 'ask_photo',
-                    'reply' => "Detail tambahan sudah dicatat ke laporan sementara.\n\nApakah ada foto bukti yang ingin dilampirkan sebelum tiket dibuat?",
-                ]);
+                return $this->createWebTicket($request, $intake, $finalText, $draft['sender_name'], $fotoPath);
             }
 
             return response()->json([
                 'ok' => true,
                 'type' => 'ask_photo',
-                'reply' => 'Laporan kamu masih menunggu konfirmasi foto bukti. Klik ikon kamera untuk unggah foto, atau pilih "Tidak Ada Foto" agar tiket langsung dibuat.',
+                'reply' => 'Klik ikon kamera untuk unggah foto bukti, atau pilih "Tidak Ada Foto, Buat Tiket" agar tiket langsung dibuat.',
             ]);
         }
 
-        // 2. Belum ada laporan tertunda: cek jika user mengirim foto terlebih dahulu tanpa deskripsi jelas
-        $effectiveMessage = $rawMessage !== '' ? $rawMessage : 'Ini foto bukti laporannya';
-        $conversationalReply = $classifier->detectConversationalReply($effectiveMessage, $senderName);
-
-        if ($conversationalReply !== null) {
-            // Jika ada foto terlampir tapi teks hanya "ini fotonya" / singkat -> simpan foto sementara lalu tanya detailnya
-            if ($fotoPath !== null) {
+        // Cek apakah pesan hanya sapaan / percakapan umum
+        $reply = $classifier->detectConversationalReply($message ?: 'ini fotonya', $senderName);
+        if ($reply !== null) {
+            if ($fotoPath) {
                 $request->session()->put('web_chat_pending_photo', $fotoPath);
-                return response()->json([
-                    'ok' => true,
-                    'type' => 'conversation',
-                    'reply' => 'Foto bukti sudah saya terima! Boleh jelaskan kendala/kejadian apa yang dilaporkan dan di ruangan/lokasi mana? Setelah itu langsung saya buatkan tiketnya.',
-                ]);
+                return response()->json(['ok' => true, 'type' => 'conversation', 'reply' => 'Foto sudah diterima. Boleh jelaskan kendala dan lokasinya?']);
             }
 
-            $cleanReply = html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $conversationalReply)), ENT_QUOTES, 'UTF-8');
-            return response()->json([
-                'ok' => true,
-                'type' => 'conversation',
-                'reply' => $cleanReply,
-            ]);
+            $plain = html_entity_decode(strip_tags(str_replace(['<br>', '<br/>'], "\n", $reply)), ENT_QUOTES, 'UTF-8');
+            return response()->json(['ok' => true, 'type' => 'conversation', 'reply' => $plain]);
         }
 
-        // 3. Pesan adalah laporan valid! Cek apakah sudah ada foto (langsung dikirim atau dari pesan sebelumnya)
-        $attachedFoto = $fotoPath ?? $pendingPhoto;
-        if ($attachedFoto !== null) {
-            return $submitTicket($effectiveMessage, $senderName, $attachedFoto);
+        // Jika foto sudah ada (dikirim langsung atau dari pesan sebelumnya), langsung buat tiket
+        $attachedFoto = $fotoPath ?? $request->session()->get('web_chat_pending_photo');
+        if ($attachedFoto) {
+            return $this->createWebTicket($request, $intake, $message, $senderName, $attachedFoto);
         }
 
-        // 4. Belum ada foto -> simpan draf laporan ke session dan konfirmasi dulu ke pelapor!
+        // Belum ada foto -> simpan draf sementara di session & tanyakan ke pelapor
         $request->session()->put('web_chat_pending_report', [
-            'message' => $effectiveMessage,
+            'message' => $message,
             'sender_name' => $senderName,
         ]);
 
         return response()->json([
             'ok' => true,
             'type' => 'ask_photo',
-            'reply' => "Laporan kamu sudah saya catat sementara:\n\"{$effectiveMessage}\"\n\nSebelum saya buatkan tiketnya, apakah ada foto bukti yang ingin dilampirkan?",
+            'reply' => "Laporan kamu sudah saya catat sementara:\n\"{$message}\"\n\nSebelum dibuatkan tiket, apakah ada foto bukti yang ingin dilampirkan?",
+        ]);
+    }
+
+    protected function createWebTicket(Request $request, TicketIntakeService $intake, string $message, string $senderName, ?string $fotoPath): JsonResponse
+    {
+        $request->session()->forget(['web_chat_pending_report', 'web_chat_pending_photo']);
+
+        $result = $intake->processIncomingMessage([
+            'channel' => 'web',
+            'sender_identifier' => 'web_' . ($request->session()->getId() ?: $request->ip()),
+            'sender_name' => $senderName,
+            'message' => $message,
+            'foto_path' => $fotoPath,
+            'skip_conversational_check' => true,
+        ]);
+
+        $ticket = $result['ticket'] ?? null;
+        if (($result['type'] ?? '') !== 'ticket_created' || !$ticket) {
+            return response()->json(['ok' => true, 'type' => 'conversation', 'reply' => 'Laporan belum bisa diproses. Boleh jelaskan ulang?']);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'type' => 'ticket_created',
+            'reply' => $fotoPath
+                ? 'Foto bukti terlampir! Laporan kamu resmi dicatat dan diteruskan ke divisi terkait.'
+                : 'Laporan kamu resmi dicatat tanpa foto dan langsung diteruskan ke divisi terkait.',
+            'ticket' => [
+                'id' => $ticket->id,
+                'kode_tiket' => $ticket->kode_tiket,
+                'department' => $ticket->department?->name ?? 'Helpdesk',
+                'department_code' => $result['department'] ?? 'SARPRAS',
+                'kategori' => $ticket->is_confidential ? 'Laporan Rahasia' : $ticket->kategori,
+                'prioritas' => $ticket->prioritas,
+                'lokasi' => $ticket->is_confidential ? 'Area Terlindungi (Privasi BK)' : ($ticket->lokasi ?? 'Umum'),
+                'is_confidential' => (bool) $ticket->is_confidential,
+                'has_photo' => (bool) $fotoPath,
+                'ai_provider' => $result['ai_provider'] ?? 'hybrid_fallback',
+                'track_url' => route('lacak_tiket', ['ticket_id' => $ticket->id]) . '#lacak',
+            ],
+        ]);
+    }
+
+    protected function isNoPhotoReply(string $lower): bool
+    {
+        $keywords = ['tidak ada', 'ga ada', 'gaada', 'ngga ada', 'gak ada', 'tanpa foto', 'skip', 'lanjut', 'langsung', 'tidak', 'engga', 'enggak'];
+        foreach ($keywords as $word) {
+            if (str_contains($lower, $word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected function jsonTrackingResponse(?Ticket $ticket, string $nomor): JsonResponse
+    {
+        if (!$ticket) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan tiket #' . e($nomor) . ' tidak ditemukan dalam sistem.',
+            ], 404);
+        }
+
+        $isConfidential = (bool) $ticket->is_confidential;
+        $deptName = $ticket->department?->name ?? 'Helpdesk Sekolah';
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $ticket->id,
+                'kode' => $ticket->kode_tiket,
+                'divisi' => $deptName,
+                'is_confidential' => $isConfidential,
+                'ruangan' => $isConfidential ? 'Area Terlindungi (Privasi BK)' : ($ticket->lokasi ?? $ticket->ruangan ?? 'Umum'),
+                'kategori' => $isConfidential ? 'Laporan Rahasia' : $ticket->kategori,
+                'prioritas' => $ticket->prioritas,
+                'status' => $ticket->status,
+                'masalah' => $isConfidential
+                    ? 'Konten laporan ini bersifat RAHASIA dan dilindungi oleh Divisi Kesiswaan & BK.'
+                    : ($ticket->masalah_baku ?: $ticket->masalah_asli),
+                'rangkuman' => $isConfidential ? null : $ticket->rangkuman_ai,
+                'created_at' => $ticket->created_at?->format('d M Y, H:i') ?? '-',
+                'updated_at' => $ticket->updated_at?->format('d M Y, H:i') ?? '-',
+                'teknisi' => $ticket->petugas ?: ($ticket->assignee?->name ?? 'Tim ' . $deptName),
+            ],
         ]);
     }
 
@@ -296,11 +245,7 @@ class PublicPortalController extends Controller
             'totalTiket' => (clone $publicQuery)->count(),
             'tiketSelesai' => (clone $publicQuery)->where('status', 'selesai')->count(),
             'tiketProses' => (clone $publicQuery)->whereIn('status', ['proses', 'dibaca'])->count(),
-            'recentTickets' => (clone $publicQuery)
-                ->with('department')
-                ->latest()
-                ->take(3)
-                ->get(),
+            'recentTickets' => (clone $publicQuery)->with('department')->latest()->take(3)->get(),
         ];
     }
 }

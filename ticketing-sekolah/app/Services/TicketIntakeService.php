@@ -15,6 +15,7 @@ use App\Models\TicketLostFoundDetail;
 use App\Models\TicketSarprasDetail;
 use App\Models\User;
 use App\Models\Warga;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -54,7 +55,7 @@ class TicketIntakeService
         // 1. Perintah /start atau /help pada Telegram
         if (preg_match('/^\/(start|help)\b/i', $message)) {
             $welcome = "👋 <b>Halo {$senderName}!</b>\n\n"
-                . "Selamat datang di <b>Helpdesk AI Terpadu SMK Wikrama Bogor</b>.\n"
+                . "Selamat datang di <b>Aduanku.AI Terpadu SMK Wikrama Bogor</b>.\n"
                 . "Kirimkan langsung laporan Anda dalam bahasa sehari-hari, sistem AI akan otomatis meneruskan ke divisi terkait:\n\n"
                 . "• 🔧 <b>SARPRAS</b> — Kerusakan fasilitas, AC, proyektor, WiFi, kelas\n"
                 . "• 🛡️ <b>KEAMANAN</b> — Barang hilang & barang temuan (Lost & Found)\n"
@@ -71,6 +72,31 @@ class TicketIntakeService
             $ticketId = (int) $matches[2];
             $notes = trim((string) ($matches[3] ?? ''));
             return $this->completeTicketByCommand($ticketId, $senderName, $channel, $senderId, $notes);
+        }
+
+        // 2a. Cek apakah pengirim sedang melengkapi lokasi/waktu untuk laporan sebelumnya (Telegram/WA)
+        $pendingCacheKey = 'intake_pending_' . $channel . '_' . md5($senderId);
+        $pendingDraft = in_array($channel, ['telegram', 'whatsapp'], true)
+            ? Cache::get($pendingCacheKey)
+            : null;
+
+        if (is_array($pendingDraft) && !empty($pendingDraft['message'])) {
+            Cache::forget($pendingCacheKey);
+
+            $lowerReply = mb_strtolower(trim($message));
+            if (in_array($lowerReply, ['batal', 'cancel', 'gajadi', 'ga jadi'], true)) {
+                $this->replyToSender($channel, $senderId, 'Baik, draf laporan sebelumnya dibatalkan. Silakan kirim laporan baru jika ada kendala.');
+                return ['handled' => true, 'type' => 'conversation', 'reply' => 'Draf dibatalkan.'];
+            }
+
+            $skipDetail = in_array($lowerReply, ['ya', 'iya', 'yes', 'ok', 'oke', 'sip', 'siap', 'skip', 'tidak ada', 'ga ada', 'ngga ada', 'tidak tahu', 'ga tau', 'gatau', 'langsung', 'lanjut', 'ini foto buktinya', 'ini fotonya'], true);
+            $message = $skipDetail
+                ? (string) $pendingDraft['message']
+                : ((string) $pendingDraft['message']) . ' (Detail tambahan: ' . $message . ')';
+            $fotoPath = $fotoPath ?? ($pendingDraft['foto_path'] ?? null);
+            $payload['skip_conversational_check'] = true;
+            $payload['skip_clarification_check'] = true;
+            $payload['require_confirmation'] = false;
         }
 
         // 2b. Cek apakah pesan hanya sapaan / percakapan umum (belum berisi laporan)
@@ -101,6 +127,52 @@ class TicketIntakeService
 
         // 3. Klasifikasi AI (Gemini API + fallback lokal smartHybridAnalyze)
         $ai = $this->classifier->analyze($message);
+
+        // 3b. Konfirmasi interaktif untuk SEMUA divisi sebelum tiket resmi dibuat (ketika require_confirmation = true atau lokasi belum jelas)
+        $genericLocations = ['umum', 'area sekolah', 'ruang bk', 'tidak diketahui', ''];
+        $detectedRoomLower = mb_strtolower(trim((string) ($ai['ruangan'] ?? '')));
+        $hasLocationCue = (bool) preg_match('/\b(di|dekat|deket|depan|belakang|samping|kelas|lab|ruang|ruangan|kantin|lapangan|toilet|koridor|gerbang|parkir|parkiran|jalan|jl|masjid|perpustakaan|lobby)\b/i', $message);
+        $needsConfirmation = !empty($payload['require_confirmation'])
+            || (!$hasLocationCue && in_array($detectedRoomLower, $genericLocations, true));
+
+        if (
+            in_array($channel, ['telegram', 'whatsapp'], true)
+            && empty($payload['skip_clarification_check'])
+            && $needsConfirmation
+        ) {
+            Cache::put($pendingCacheKey, [
+                'message' => $message,
+                'foto_path' => $fotoPath,
+            ], now()->addMinutes(15));
+
+            $deptCode = strtoupper((string) ($ai['department_code'] ?? 'SARPRAS'));
+            $askQuestions = match ($deptCode) {
+                'KEAMANAN' => "• <b>Nama &amp; ciri-ciri barangnya apa</b> (warna/merk)?\n• <b>Kapan terakhir terlihat / ditemukan?</b>\n• <i>(Opsional)</i> Kirim <b>foto barang</b> jika ada.",
+                'KESISWAAN' => "• <b>Di mana &amp; kapan kejadiannya berlangsung?</b>\n• <b>Apakah butuh pendampingan/konseling BK?</b>\n• <i>(Opsional)</i> Kirim <b>foto bukti</b> jika ada (tetap dijaga <b>RAHASIA</b>).",
+                default => "• <b>Aset/fasilitas spesifiknya apa</b> (misal AC/proyektor/kursi) dan <b>di ruangan mana</b>?\n• <b>Seberapa parah kerusakannya?</b>\n• <i>(Opsional)</i> Kirim <b>foto kondisi kerusakan</b> jika ada.",
+            };
+
+            $deptLabel = match ($deptCode) {
+                'KEAMANAN' => 'Keamanan & Lost & Found',
+                'KESISWAAN' => 'Kesiswaan & BK (Rahasia)',
+                default => 'Sarana & Prasarana (Sarpras)',
+            };
+
+            $askText = "Baik, laporan untuk divisi <b>{$deptLabel}</b> sudah saya catat sementara:\n"
+                . "<i>\"{$message}\"</i>\n\n"
+                . "Sebelum saya terbitkan nomor tiketnya, boleh lengkapi dulu:\n"
+                . "{$askQuestions}\n\n"
+                . "<i>Balas dengan detail/foto di bawah, ketik <code>ya</code> / <code>lanjut</code> jika sudah lengkap, atau ketik <code>batal</code> untuk membatalkan.</i>";
+
+            $this->replyToSender($channel, $senderId, $askText);
+
+            return [
+                'handled' => true,
+                'type' => 'clarification_needed',
+                'department' => $deptCode,
+                'reply' => $askText,
+            ];
+        }
 
         // 4. Simpan seluruh entitas tiket secara atomik menggunakan DB::transaction()
         $result = DB::transaction(function () use ($channel, $senderId, $senderName, $message, $groupId, $fotoPath, $ai) {

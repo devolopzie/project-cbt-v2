@@ -6,24 +6,31 @@
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <h1 class="text-2xl font-extrabold text-zinc-950 tracking-tight">Data Tiket</h1>
 
-    <form action="{{ route('tiket.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-        @if(auth()->user()->isSuperAdmin())
-        <select name="department_id" onchange="this.form.submit()" class="bg-white border border-zinc-200 rounded-xl text-xs px-3 py-2 text-zinc-800 font-medium">
-            <option value="">Semua Divisi</option>
-            @foreach($departments as $dept)
-                <option value="{{ $dept->id }}" {{ (string) $departmentFilter === (string) $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
-            @endforeach
-        </select>
-        @endif
+    <div class="flex flex-wrap items-center gap-2">
+        <form action="{{ route('tiket.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
+            @if(auth()->user()->isSuperAdmin())
+            <select name="department_id" onchange="this.form.submit()" class="bg-white border border-zinc-200 rounded-xl text-xs px-3 py-2 text-zinc-800 font-medium">
+                <option value="">Semua Divisi</option>
+                @foreach($departments as $dept)
+                    <option value="{{ $dept->id }}" {{ (string) $departmentFilter === (string) $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
+                @endforeach
+            </select>
+            @endif
 
-        <select name="status" onchange="this.form.submit()" class="bg-white border border-zinc-200 rounded-xl text-xs px-3 py-2 text-zinc-800 font-medium">
-            <option value="">Semua Status</option>
-            <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>Pending</option>
-            <option value="dibaca" {{ $statusFilter === 'dibaca' ? 'selected' : '' }}>Dibaca</option>
-            <option value="proses" {{ $statusFilter === 'proses' ? 'selected' : '' }}>Proses</option>
-            <option value="selesai" {{ $statusFilter === 'selesai' ? 'selected' : '' }}>Selesai</option>
-        </select>
-    </form>
+            <select name="status" onchange="this.form.submit()" class="bg-white border border-zinc-200 rounded-xl text-xs px-3 py-2 text-zinc-800 font-medium">
+                <option value="">Semua Status</option>
+                <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>Pending</option>
+                <option value="dibaca" {{ $statusFilter === 'dibaca' ? 'selected' : '' }}>Dibaca</option>
+                <option value="proses" {{ $statusFilter === 'proses' ? 'selected' : '' }}>Proses</option>
+                <option value="selesai" {{ $statusFilter === 'selesai' ? 'selected' : '' }}>Selesai</option>
+            </select>
+        </form>
+
+        <button type="button" onclick="openCreateTicketModal()" class="px-3.5 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5">
+            <i class="fas fa-plus text-[10px]"></i>
+            <span>Buat Laporan</span>
+        </button>
+    </div>
 </div>
 
 <div class="saas-card overflow-hidden">
@@ -99,6 +106,19 @@
                     </td>
 
                     <td class="py-3.5 px-5 whitespace-nowrap text-right align-top">
+                        @php
+                            $editPayload = [
+                                'id' => $ticket->id,
+                                'kode' => $ticket->kode_tiket,
+                                'department_id' => $ticket->department_id,
+                                'category_id' => $ticket->category_id,
+                                'ruangan' => $ticket->ruangan,
+                                'prioritas' => ucfirst($ticket->prioritas ?: 'Sedang'),
+                                'status' => $ticket->status,
+                                'masalah_asli' => $ticket->masalah_asli,
+                                'petugas' => $ticket->petugas,
+                            ];
+                        @endphp
                         <div class="flex flex-col items-end gap-1.5">
                             <form action="{{ route('dashboard.updateStatus', $ticket->id) }}" method="POST" class="inline-flex items-center gap-1">
                                 @csrf
@@ -113,11 +133,23 @@
                                 </button>
                             </form>
 
-                            @if(auth()->user()->isSuperAdmin())
-                            <button type="button" onclick="openTransferModal({{ $ticket->id }}, '{{ $ticket->kode_tiket }}', {{ (int) $ticket->department_id }})" class="text-[11px] font-semibold text-amber-600 hover:text-amber-700 cursor-pointer">
-                                Oper Divisi
-                            </button>
-                            @endif
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openEditTicketModal({{ json_encode($editPayload) }})" title="Edit Tiket" class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer">
+                                    <i class="fas fa-pen text-xs"></i>
+                                </button>
+                                <form action="{{ route('tiket.destroy', $ticket->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus tiket {{ $ticket->kode_tiket }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" title="Hapus Tiket" class="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                                @if(auth()->user()->isSuperAdmin())
+                                <button type="button" onclick="openTransferModal({{ $ticket->id }}, '{{ $ticket->kode_tiket }}', {{ (int) $ticket->department_id }})" class="ml-1 text-[11px] font-semibold text-amber-600 hover:text-amber-700 cursor-pointer">
+                                    Oper Divisi
+                                </button>
+                                @endif
+                            </div>
                         </div>
                     </td>
                 </tr>
@@ -171,4 +203,6 @@ function openTransferModal(ticketId, kode, currentDeptId) {
 </script>
 @endpush
 @endif
+
+@include('admin.tiket._modals')
 @endsection

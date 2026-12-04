@@ -59,9 +59,12 @@
         <a href="{{ route('dashboard.exportCsv', ['filter' => request('filter'), 'custom_date' => request('custom_date')]) }}" class="px-3 py-2 rounded-xl bg-white hover:bg-zinc-50 border border-zinc-200 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-colors">
             <i class="fas fa-file-csv text-emerald-600"></i> CSV
         </a>
-        <a href="{{ route('dashboard.exportPdf', ['filter' => request('filter'), 'custom_date' => request('custom_date')]) }}" class="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
-            <i class="fas fa-file-pdf text-rose-400"></i> PDF
+        <a href="{{ route('dashboard.exportPdf', ['filter' => request('filter'), 'custom_date' => request('custom_date')]) }}" class="px-3 py-2 rounded-xl bg-white hover:bg-zinc-50 border border-zinc-200 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-colors">
+            <i class="fas fa-file-pdf text-rose-500"></i> PDF
         </a>
+        <button type="button" onclick="openCreateTicketModal()" class="px-3.5 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
+            <i class="fas fa-plus text-[10px]"></i> Buat Laporan
+        </button>
     </div>
 </div>
 
@@ -155,6 +158,8 @@
                         'id' => $ticket->id,
                         'kode' => $ticket->kode_tiket,
                         'department_id' => $ticket->department_id,
+                        'category_id' => $ticket->category_id,
+                        'petugas' => $ticket->petugas,
                         'department_code' => $deptCode,
                         'department_name' => $deptName,
                         'source_channel' => strtoupper($ticket->source_channel ?? 'telegram'),
@@ -242,6 +247,18 @@
                             <button type="button" onclick="openTicketModal({{ json_encode($ticketData) }})" class="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold transition-colors cursor-pointer">
                                 Detail
                             </button>
+
+                            <button type="button" onclick="openEditTicketModal({{ json_encode($ticketData) }})" title="Edit Tiket" class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer">
+                                <i class="fas fa-pen text-xs"></i>
+                            </button>
+
+                            <form action="{{ route('tiket.destroy', $ticket->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus tiket {{ $ticket->kode_tiket }}?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" title="Hapus Tiket" class="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer">
+                                    <i class="fas fa-trash text-xs"></i>
+                                </button>
+                            </form>
 
                             <form action="{{ route('dashboard.updateStatus', $ticket->id) }}" method="POST" class="inline-flex items-center gap-1">
                                 @csrf
@@ -373,154 +390,116 @@
     </div>
 </div>
 
+@include('admin.tiket._modals')
+
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
+    const $ = id => document.getElementById(id);
     let currentStatusFilter = 'all';
 
     function filterStatus(status) {
         currentStatusFilter = status;
-        document.querySelectorAll('.status-tab').forEach(tab => {
-            tab.className = 'status-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-600 hover:text-zinc-950 cursor-pointer';
+        document.querySelectorAll('.status-tab').forEach(t => {
+            t.className = 'status-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-600 hover:text-zinc-950 cursor-pointer';
         });
-        const activeTab = document.getElementById('tab-' + status);
-        if (activeTab) {
-            activeTab.className = 'status-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-950 text-white cursor-pointer';
-        }
+        const active = $('tab-' + status);
+        if (active) active.className = 'status-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-950 text-white cursor-pointer';
         applyFilters();
     }
 
-    function searchTickets() {
-        applyFilters();
-    }
+    const searchTickets = applyFilters;
 
     function applyFilters() {
-        const query = (document.getElementById('ticket-search-input')?.value || '').toLowerCase().trim();
+        const q = ($('ticket-search-input')?.value || '').toLowerCase().trim();
         const rows = document.querySelectorAll('.ticket-row');
-        let visibleCount = 0;
+        let visible = 0;
 
         rows.forEach(row => {
-            const rowStatus = (row.getAttribute('data-status') || '').toLowerCase();
-            const rowSearch = (row.getAttribute('data-search') || '').toLowerCase();
+            const st = (row.dataset.status || '').toLowerCase();
             const matchStatus = currentStatusFilter === 'all'
-                || (currentStatusFilter === 'pending' && (rowStatus === 'pending' || rowStatus === 'dibaca'))
-                || rowStatus === currentStatusFilter;
-            const matchQuery = !query || rowSearch.includes(query);
-
-            if (matchStatus && matchQuery) {
-                row.style.display = '';
-                visibleCount++;
-            } else {
-                row.style.display = 'none';
-            }
+                || (currentStatusFilter === 'pending' && (st === 'pending' || st === 'dibaca'))
+                || st === currentStatusFilter;
+            const show = matchStatus && (!q || (row.dataset.search || '').toLowerCase().includes(q));
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
         });
 
-        const noRow = document.getElementById('ticket-no-search-row');
-        if (noRow) noRow.classList.toggle('hidden', visibleCount > 0 || rows.length === 0);
+        $('ticket-no-search-row')?.classList.toggle('hidden', visible > 0 || rows.length === 0);
     }
 
-    function openTicketModal(ticket) {
-        if (!ticket) return;
-        document.getElementById('modal-ticket-id').innerText = ticket.kode;
-        document.getElementById('modal-dept-name').innerText = ticket.department_name + (ticket.is_confidential ? ' 🔒' : '');
-        document.getElementById('modal-channel-badge').innerText = ticket.source_channel;
-        document.getElementById('modal-detail-summary').innerText = ticket.detail_summary || '-';
-        document.getElementById('modal-ruangan').innerText = ticket.ruangan;
-        document.getElementById('modal-kategori').innerText = ticket.kategori;
-        document.getElementById('modal-pelapor').innerText = ticket.pelapor_nama;
-        document.getElementById('modal-phone').innerText = ticket.pelapor_phone || (ticket.is_confidential ? 'Dilindungi' : '-');
-        document.getElementById('modal-rangkuman').innerText = ticket.rangkuman_ai || ticket.masalah_baku;
-        document.getElementById('modal-masalah-asli').innerText = ticket.masalah_asli || ticket.masalah_baku;
+    const BADGE_STYLE = {
+        selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        proses:  'bg-sky-50 text-sky-700 border-sky-200',
+        dibaca:  'bg-sky-50 text-sky-700 border-sky-200',
+        tinggi:  'bg-rose-50 text-rose-700 border-rose-200',
+        rendah:  'bg-zinc-100 text-zinc-600 border-zinc-200',
+    };
 
-        const statusBadge = document.getElementById('modal-status-badge');
-        statusBadge.innerText = ticket.status.toUpperCase();
-        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' + (
-            ticket.status === 'selesai' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-            (ticket.status === 'proses' || ticket.status === 'dibaca' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-700 border-amber-200')
-        );
+    function openTicketModal(t) {
+        if (!t) return;
 
-        const prioBadge = document.getElementById('modal-priority-badge');
-        prioBadge.innerText = ticket.prioritas;
-        prioBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ' + (
-            ticket.prioritas.toLowerCase() === 'tinggi' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-            (ticket.prioritas.toLowerCase() === 'rendah' ? 'bg-zinc-100 text-zinc-600 border-zinc-200' : 'bg-amber-50 text-amber-700 border-amber-200')
-        );
+        Object.entries({
+            'modal-ticket-id': t.kode,
+            'modal-dept-name': t.department_name + (t.is_confidential ? ' 🔒' : ''),
+            'modal-channel-badge': t.source_channel,
+            'modal-detail-summary': t.detail_summary || '-',
+            'modal-ruangan': t.ruangan,
+            'modal-kategori': t.kategori,
+            'modal-pelapor': t.pelapor_nama,
+            'modal-phone': t.pelapor_phone || (t.is_confidential ? 'Dilindungi' : '-'),
+            'modal-rangkuman': t.rangkuman_ai || t.masalah_baku,
+            'modal-masalah-asli': t.masalah_asli || t.masalah_baku,
+        }).forEach(([id, val]) => { if ($(id)) $(id).innerText = val; });
 
-        const fotoContainer = document.getElementById('modal-foto-container');
-        const attachmentsList = document.getElementById('modal-attachments-list');
-        const fotoEmpty = document.getElementById('modal-foto-empty');
-        const attachments = Array.isArray(ticket.attachments) ? ticket.attachments : [];
+        $('modal-status-badge').innerText = t.status.toUpperCase();
+        $('modal-status-badge').className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' + (BADGE_STYLE[t.status] || 'bg-amber-50 text-amber-700 border-amber-200');
 
-        if (ticket.foto_url) {
-            document.getElementById('modal-foto-img').src = ticket.foto_url;
-            document.getElementById('modal-foto-link').href = ticket.foto_url;
-            fotoContainer.classList.remove('hidden');
-        } else {
-            fotoContainer.classList.add('hidden');
+        $('modal-priority-badge').innerText = t.prioritas;
+        $('modal-priority-badge').className = 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ' + (BADGE_STYLE[t.prioritas.toLowerCase()] || 'bg-amber-50 text-amber-700 border-amber-200');
+
+        $('modal-foto-container').classList.toggle('hidden', !t.foto_url);
+        if (t.foto_url) {
+            $('modal-foto-img').src = t.foto_url;
+            $('modal-foto-link').href = t.foto_url;
         }
 
-        attachmentsList.innerHTML = '';
-        if (attachments.length > 0) {
-            attachments.forEach(att => {
-                const card = document.createElement('a');
-                card.href = att.url;
-                card.target = '_blank';
-                card.className = 'block p-2 rounded-xl bg-zinc-50 border border-zinc-200 hover:border-zinc-400 transition-colors';
-                card.innerHTML = `
-                    <div class="flex items-center justify-between text-[10px] font-bold text-zinc-600 mb-1">
-                        <span>${att.stage}</span>
-                        <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
-                    </div>
-                    <img src="${att.url}" alt="${att.caption}" class="w-full h-24 object-cover rounded-lg mb-1 bg-zinc-100" onerror="this.style.display='none'">
-                    <p class="text-[11px] text-zinc-700 truncate">${att.caption}</p>
-                `;
-                attachmentsList.appendChild(card);
-            });
-            attachmentsList.classList.remove('hidden');
-        } else {
-            attachmentsList.classList.add('hidden');
+        const atts = Array.isArray(t.attachments) ? t.attachments : [];
+        const listEl = $('modal-attachments-list');
+        listEl.classList.toggle('hidden', atts.length === 0);
+        listEl.innerHTML = atts.map(a => `
+            <a href="${a.url}" target="_blank" class="block p-2 rounded-xl bg-zinc-50 border border-zinc-200 hover:border-zinc-400 transition-colors">
+                <div class="flex items-center justify-between text-[10px] font-bold text-zinc-600 mb-1">
+                    <span>${a.stage}</span><i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                </div>
+                <img src="${a.url}" alt="${a.caption}" class="w-full h-24 object-cover rounded-lg mb-1 bg-zinc-100" onerror="this.style.display='none'">
+                <p class="text-[11px] text-zinc-700 truncate">${a.caption}</p>
+            </a>`).join('');
+
+        $('modal-foto-empty').classList.toggle('hidden', Boolean(t.foto_url) || atts.length > 0);
+        $('modal-status-form').action = t.action_url;
+        $('modal-status-select').value = t.status;
+
+        if ($('modal-transfer-form') && t.transfer_url) {
+            $('modal-transfer-form').action = t.transfer_url;
+            if ($('modal-transfer-dept') && t.department_id) $('modal-transfer-dept').value = t.department_id;
         }
 
-        fotoEmpty.classList.toggle('hidden', Boolean(ticket.foto_url) || attachments.length > 0);
-
-        document.getElementById('modal-status-form').action = ticket.action_url;
-        document.getElementById('modal-status-select').value = ticket.status;
-
-        const transferForm = document.getElementById('modal-transfer-form');
-        if (transferForm && ticket.transfer_url) {
-            transferForm.action = ticket.transfer_url;
-            const deptSelect = document.getElementById('modal-transfer-dept');
-            if (deptSelect && ticket.department_id) deptSelect.value = ticket.department_id;
-        }
-
-        document.getElementById('ticket-modal').classList.remove('hidden');
+        $('ticket-modal').classList.remove('hidden');
     }
 
-    function closeTicketModal() {
-        document.getElementById('ticket-modal').classList.add('hidden');
-    }
+    const closeTicketModal = () => $('ticket-modal')?.classList.add('hidden');
 
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', () => {
         const el = document.querySelector('#trendChart');
         if (!el || typeof ApexCharts === 'undefined') return;
-
         new ApexCharts(el, {
             chart: { type: 'area', height: 220, toolbar: { show: false }, fontFamily: 'Plus Jakarta Sans, sans-serif' },
             series: [{ name: 'Tiket', data: @json($chartData) }],
-            xaxis: {
-                categories: @json($chartLabels),
-                labels: { style: { colors: '#71717A', fontSize: '11px' } },
-                axisBorder: { show: false },
-                axisTicks: { show: false }
-            },
-            yaxis: {
-                labels: { style: { colors: '#71717A', fontSize: '11px' }, formatter: val => Math.floor(val) }
-            },
+            xaxis: { categories: @json($chartLabels), labels: { style: { colors: '#71717A', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+            yaxis: { labels: { style: { colors: '#71717A', fontSize: '11px' }, formatter: v => Math.floor(v) } },
             colors: ['#059669'],
-            fill: {
-                type: 'gradient',
-                gradient: { shadeIntensity: 1, opacityFrom: 0.22, opacityTo: 0.0, stops: [0, 95, 100] }
-            },
+            fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.22, opacityTo: 0, stops: [0, 95, 100] } },
             dataLabels: { enabled: false },
             stroke: { curve: 'smooth', width: 2.2 },
             grid: { borderColor: '#F4F4F5', strokeDashArray: 4 }

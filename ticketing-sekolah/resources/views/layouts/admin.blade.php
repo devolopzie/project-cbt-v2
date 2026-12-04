@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin') — Helpdesk.AI</title>
+    <title>@yield('title', 'Admin') — Aduanku.AI</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,7 +65,7 @@
                 </div>
                 <div>
                     <span class="font-display font-extrabold text-base tracking-tight text-zinc-950 block leading-none">
-                        Helpdesk<span class="text-emerald-600">.AI</span>
+                        Aduanku<span class="text-emerald-600">.AI</span>
                     </span>
                     <span class="text-[11px] text-zinc-500 font-medium">Workspace</span>
                 </div>

@@ -42,16 +42,21 @@ class TelegramPollCommand extends Command
                 $senderName = trim("{$firstName} {$lastName}") ?: ($username ? "@{$username}" : 'Telegram User');
                 $text = trim((string) ($msg['text'] ?? $msg['caption'] ?? ''));
 
-                if ($chatId === '' || $text === '') {
+                $hasPhoto = !empty($msg['photo']) && is_array($msg['photo']);
+                if ($chatId === '' || ($text === '' && !$hasPhoto)) {
                     continue;
                 }
 
                 $fotoPath = null;
-                if (!empty($msg['photo']) && is_array($msg['photo'])) {
+                if ($hasPhoto) {
                     $largest = end($msg['photo']);
                     if (!empty($largest['file_id'])) {
                         $fotoPath = $telegram->downloadPhoto((string) $largest['file_id']);
                     }
+                }
+
+                if ($text === '' && $fotoPath !== null) {
+                    $text = 'Ini foto buktinya';
                 }
 
                 $this->line("📩 [{$senderName}]: {$text}");
@@ -63,6 +68,7 @@ class TelegramPollCommand extends Command
                     'message' => $text,
                     'group_id' => $chatType !== 'private' ? $chatId : null,
                     'foto_path' => $fotoPath,
+                    'require_confirmation' => true,
                 ]);
 
                 $type = $result['type'] ?? 'ignored';

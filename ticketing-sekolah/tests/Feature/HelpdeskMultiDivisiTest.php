@@ -187,4 +187,65 @@ class HelpdeskMultiDivisiTest extends TestCase
         $pdfResponse->assertOk();
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
     }
+
+    public function test_manual_ticket_crud_works_across_all_divisions_with_rbac(): void
+    {
+        $super = User::where('email', 'superadmin@wikrama.sch.id')->firstOrFail();
+        $sarpras = User::where('email', 'sarpras@wikrama.sch.id')->firstOrFail();
+
+        $sarprasDept = Department::where('code', 'SARPRAS')->firstOrFail();
+        $keamananDept = Department::where('code', 'KEAMANAN')->firstOrFail();
+        $kesiswaanDept = Department::where('code', 'KESISWAAN')->firstOrFail();
+
+        // 1. Admin Sarpras membuat, mengubah, dan menghapus tiket di divisinya sendiri
+        $this->actingAs($sarpras)->post('/tiket', [
+            'ruangan' => 'Lab RPL 2',
+            'prioritas' => 'Tinggi',
+            'masalah_asli' => 'Proyektor mati mendadak saat KBM',
+            'petugas' => 'Pak Budi',
+        ])->assertRedirect();
+
+        $sarprasTicket = Ticket::where('masalah_asli', 'Proyektor mati mendadak saat KBM')->firstOrFail();
+        $this->assertEquals($sarprasDept->id, $sarprasTicket->department_id);
+        $this->assertNotNull($sarprasTicket->sarprasDetail);
+
+        $this->actingAs($sarpras)->put('/tiket/' . $sarprasTicket->id, [
+            'ruangan' => 'Lab RPL 2',
+            'prioritas' => 'Sedang',
+            'status' => 'proses',
+            'masalah_asli' => 'Kabel HDMI proyektor sedang diganti',
+            'petugas' => 'Pak Budi',
+        ])->assertRedirect();
+        $this->assertEquals('proses', $sarprasTicket->fresh()->status);
+
+        // 2. Super Admin membuat tiket manual untuk KEAMANAN dan KESISWAAN
+        $this->actingAs($super)->post('/tiket', [
+            'department_id' => $keamananDept->id,
+            'ruangan' => 'Parkiran Motor',
+            'prioritas' => 'Sedang',
+            'masalah_asli' => 'Helm hitam tertinggal di pos satpam',
+        ])->assertRedirect();
+        $keamananTicket = Ticket::where('masalah_asli', 'Helm hitam tertinggal di pos satpam')->firstOrFail();
+        $this->assertNotNull($keamananTicket->lostFoundDetail);
+
+        $this->actingAs($super)->post('/tiket', [
+            'department_id' => $kesiswaanDept->id,
+            'ruangan' => 'Ruang BK',
+            'prioritas' => 'Tinggi',
+            'masalah_asli' => 'Permintaan konseling siswa kelas XI',
+        ])->assertRedirect();
+        $bkTicket = Ticket::where('masalah_asli', 'Permintaan konseling siswa kelas XI')->firstOrFail();
+        $this->assertTrue($bkTicket->is_confidential);
+        $this->assertNotNull($bkTicket->kesiswaanDetail);
+
+        // 3. RBAC: Admin Sarpras ditolak (403) jika mencoba edit/hapus tiket Keamanan
+        $this->actingAs($sarpras)->delete('/tiket/' . $keamananTicket->id)->assertStatus(403);
+
+        // 4. Hapus tiket oleh pemilik akses yang sah
+        $this->actingAs($sarpras)->delete('/tiket/' . $sarprasTicket->id)->assertRedirect();
+        $this->assertDatabaseMissing('tickets', ['id' => $sarprasTicket->id]);
+
+        $this->actingAs($super)->delete('/tiket/' . $keamananTicket->id)->assertRedirect();
+        $this->actingAs($super)->delete('/tiket/' . $bkTicket->id)->assertRedirect();
+    }
 }

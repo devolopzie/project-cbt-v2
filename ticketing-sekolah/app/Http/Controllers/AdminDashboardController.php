@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Department;
 use App\Models\SchoolAsset;
 use App\Models\Ticket;
@@ -49,15 +50,14 @@ class AdminDashboardController extends Controller
                 'transfers.fromDepartment',
                 'transfers.toDepartment',
             ])
-            ->orderBy('created_at', 'desc');
+            ->latest();
 
         $this->applyPeriodFilter($query, $filter, $customDate);
         $tickets = $query->get();
 
-        // Chart Data (100% SQLite & MySQL compatible via strftime / Carbon)
         [$chartLabels, $chartData] = $this->buildTrendChart($baseQuery, $filter, $customDate);
-
         $departments = Department::where('is_active', true)->orderBy('id')->get();
+        $categories = Category::orderBy('department_id')->orderBy('id')->get();
 
         return view('admin.dashboard', compact(
             'tickets',
@@ -65,6 +65,7 @@ class AdminDashboardController extends Controller
             'chartLabels',
             'chartData',
             'departments',
+            'categories',
             'departmentFilter'
         ));
     }
@@ -72,7 +73,6 @@ class AdminDashboardController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $user = Auth::user();
-
         $validated = $request->validate([
             'status' => 'required|in:pending,dibaca,proses,selesai',
             'petugas' => 'nullable|string|max:100',
@@ -81,39 +81,30 @@ class AdminDashboardController extends Controller
             'attachment_stage' => 'nullable|in:before,progress,after',
         ]);
 
-        $ticket = Ticket::forAdmin($user)
-            ->with(['user', 'department', 'lostFoundDetail'])
-            ->findOrFail($id);
-
+        $ticket = Ticket::forAdmin($user)->with(['user', 'department', 'lostFoundDetail'])->findOrFail($id);
         $oldStatus = $ticket->status;
 
         DB::transaction(function () use ($ticket, $validated, $request, $user, $oldStatus) {
             $ticket->status = $validated['status'];
+            $ticket->assigned_to = $user->id;
             if (array_key_exists('petugas', $validated) && $validated['petugas'] !== null) {
                 $ticket->petugas = trim($validated['petugas']) ?: null;
             }
-            $ticket->assigned_to = $user->id;
             if ($validated['status'] === 'selesai' && !$ticket->resolved_at) {
                 $ticket->resolved_at = now();
             }
             $ticket->save();
 
-            // Sinkronisasi tambahan jika tiket KEAMANAN selesai
             if ($validated['status'] === 'selesai' && $ticket->lostFoundDetail && $ticket->lostFoundDetail->claim_status !== 'claimed') {
-                $ticket->lostFoundDetail->update([
-                    'claim_status' => 'claimed',
-                    'claimed_at' => now(),
-                ]);
+                $ticket->lostFoundDetail->update(['claim_status' => 'claimed', 'claimed_at' => now()]);
             }
 
-            // Simpan foto bukti (before / progress / after) jika diupload
             if ($request->hasFile('attachment')) {
-                $path = $request->file('attachment')->store('attachments', 'public');
                 TicketAttachment::create([
                     'ticket_id' => $ticket->id,
                     'uploaded_by' => $user->id,
                     'stage' => $validated['attachment_stage'] ?? ($validated['status'] === 'selesai' ? 'after' : 'progress'),
-                    'file_path' => $path,
+                    'file_path' => $request->file('attachment')->store('attachments', 'public'),
                     'caption' => $validated['catatan'] ?? ('Lampiran status ' . strtoupper($validated['status'])),
                 ]);
             }
@@ -133,9 +124,6 @@ class AdminDashboardController extends Controller
         return back()->with('success', "Tiket {$ticket->kode_tiket} berhasil diperbarui ke status " . strtoupper($ticket->status) . '.');
     }
 
-    /**
-     * Fitur Oper / Disposisi Tiket antar-divisi (khusus Super Admin).
-     */
     public function transferDepartment(Request $request, $id)
     {
         $user = Auth::user();
@@ -165,30 +153,7 @@ class AdminDashboardController extends Controller
             }
             $ticket->save();
 
-            // Pastikan tabel detail 1:1 divisi tujuan tersedia
-            if ($targetDept->code === 'SARPRAS' && !$ticket->sarprasDetail) {
-                TicketSarprasDetail::create([
-                    'ticket_id' => $ticket->id,
-                    'nama_aset' => 'Fasilitas Sekolah',
-                    'tingkat_kerusakan' => 'sedang',
-                ]);
-            } elseif ($targetDept->code === 'KEAMANAN' && !$ticket->lostFoundDetail) {
-                TicketLostFoundDetail::create([
-                    'ticket_id' => $ticket->id,
-                    'jenis_laporan' => 'hilang',
-                    'nama_barang' => 'Barang Laporan Disposisi',
-                    'lokasi_kejadian' => $ticket->lokasi ?? $ticket->ruangan,
-                    'claim_status' => $ticket->status === 'selesai' ? 'claimed' : 'unclaimed',
-                ]);
-            } elseif ($targetDept->code === 'KESISWAAN' && !$ticket->kesiswaanDetail) {
-                TicketKesiswaanDetail::create([
-                    'ticket_id' => $ticket->id,
-                    'jenis_kasus' => 'Aduan Disposisi',
-                    'tingkat_kerahasiaan' => 'rahasia',
-                    'butuh_konseling' => true,
-                    'pelapor_anonim' => true,
-                ]);
-            }
+            $this->ensureDivisionDetail($ticket, $targetDept->code);
 
             if ($fromDeptId) {
                 TicketTransfer::create([
@@ -221,29 +186,30 @@ class AdminDashboardController extends Controller
 
         $tickets = (clone $baseQuery)->with(['department', 'feedback'])->get();
         $totalLaporan = $tickets->count();
-
         $tiketSelesai = $tickets->where('status', 'selesai')->count();
         $persenSelesai = $totalLaporan > 0 ? round(($tiketSelesai / $totalLaporan) * 100) : 0;
 
-        // Isu Terbanyak (Kategori)
-        $topKategori = (clone $baseQuery)
-            ->select('kategori', DB::raw('COUNT(*) as total'))
-            ->groupBy('kategori')
-            ->orderByDesc('total')
-            ->first();
-        $isuTerbanyak = $topKategori?->kategori ?? '-';
-        $isuTerbanyakCount = $topKategori?->total ?? 0;
+        // Ringkasan kategori & ruangan dari koleksi tiket
+        $kategoriGrouped = $tickets->whereNotNull('kategori')->groupBy('kategori')->map->count()->sortDesc();
+        $isuTerbanyak = $kategoriGrouped->keys()->first() ?? '-';
+        $isuTerbanyakCount = $kategoriGrouped->first() ?? 0;
+        $kategoriLabels = $kategoriGrouped->keys()->values()->toArray();
+        $kategoriData = $kategoriGrouped->values()->toArray();
 
-        // Ruangan Paling Rawan
-        $topRuangan = (clone $baseQuery)
-            ->select('ruangan', DB::raw('COUNT(*) as total'))
+        $ruanganRanking = $tickets->filter(fn ($t) => !empty($t->ruangan))
             ->groupBy('ruangan')
-            ->orderByDesc('total')
-            ->first();
-        $wilayahAktif = $topRuangan?->ruangan ?? '-';
-        $wilayahAktifCount = $topRuangan?->total ?? 0;
+            ->map(fn ($items, $ruangan) => (object) [
+                'ruangan' => $ruangan,
+                'total' => $items->count(),
+                'selesai_count' => $items->where('status', 'selesai')->count(),
+            ])
+            ->sortByDesc('total')
+            ->take(6)
+            ->values();
 
-        // Rasio Status Penanganan
+        $wilayahAktif = $ruanganRanking->first()?->ruangan ?? '-';
+        $wilayahAktifCount = $ruanganRanking->first()?->total ?? 0;
+
         $statusCounts = [
             'pending' => $tickets->where('status', 'pending')->count(),
             'dibaca' => $tickets->where('status', 'dibaca')->count(),
@@ -251,45 +217,16 @@ class AdminDashboardController extends Controller
             'selesai' => $tiketSelesai,
         ];
 
-        // Distribusi Kategori
-        $kategoriDistribution = (clone $baseQuery)
-            ->select('kategori', DB::raw('COUNT(*) as total'))
-            ->whereNotNull('kategori')
-            ->groupBy('kategori')
-            ->orderByDesc('total')
-            ->get();
-        $kategoriLabels = $kategoriDistribution->pluck('kategori')->toArray();
-        $kategoriData = $kategoriDistribution->pluck('total')->toArray();
-
-        // Peringkat Ruangan Rawan (SQLite & MySQL safe single-quote CASE)
-        $ruanganRanking = (clone $baseQuery)
-            ->select(
-                'ruangan',
-                DB::raw('COUNT(*) as total'),
-                DB::raw("SUM(CASE WHEN status = 'selesai' THEN 1 ELSE 0 END) as selesai_count")
-            )
-            ->whereNotNull('ruangan')
-            ->where('ruangan', '!=', '')
-            ->groupBy('ruangan')
-            ->orderByDesc('total')
-            ->take(6)
-            ->get();
-
-        // Breakdown Tingkat Prioritas (Konsisten Title Case + case-insensitive guard)
         $priorityCounts = [
             'tinggi' => $tickets->filter(fn ($t) => strcasecmp((string) $t->prioritas, 'Tinggi') === 0)->count(),
             'sedang' => $tickets->filter(fn ($t) => strcasecmp((string) $t->prioritas, 'Sedang') === 0)->count(),
             'rendah' => $tickets->filter(fn ($t) => strcasecmp((string) $t->prioritas, 'Rendah') === 0)->count(),
         ];
 
-        // KPI Rating Kepuasan Pelapor (dari ticket_feedbacks)
+        // KPI Rating Kepuasan Pelapor
         $ticketIds = $tickets->pluck('id');
-        $feedbackAvg = $ticketIds->isNotEmpty()
-            ? round((float) TicketFeedback::whereIn('ticket_id', $ticketIds)->avg('rating'), 1)
-            : 0;
-        $feedbackCount = $ticketIds->isNotEmpty()
-            ? TicketFeedback::whereIn('ticket_id', $ticketIds)->count()
-            : 0;
+        $feedbackAvg = $ticketIds->isNotEmpty() ? round((float) TicketFeedback::whereIn('ticket_id', $ticketIds)->avg('rating'), 1) : 0;
+        $feedbackCount = $ticketIds->isNotEmpty() ? TicketFeedback::whereIn('ticket_id', $ticketIds)->count() : 0;
 
         // Distribusi per Divisi (Agregasi COUNT + GROUP BY + HAVING)
         $departmentStats = Department::query()
@@ -301,12 +238,7 @@ class AdminDashboardController extends Controller
             ->orderByDesc('total_tickets')
             ->get();
 
-        // Daftar Aset Sekolah dengan laporan kerusakan
-        $assetSummary = SchoolAsset::with('location')
-            ->withCount('sarprasDetails')
-            ->orderByDesc('sarpras_details_count')
-            ->take(5)
-            ->get();
+        $assetSummary = SchoolAsset::with('location')->withCount('sarprasDetails')->orderByDesc('sarpras_details_count')->take(5)->get();
 
         return view('admin.statistik', compact(
             'totalLaporan',
@@ -328,18 +260,13 @@ class AdminDashboardController extends Controller
         ));
     }
 
-    /**
-     * Export CSV asli (RFC-4180 + UTF-8 BOM agar rapi di Excel).
-     */
     public function exportCsv(Request $request)
     {
         $user = Auth::user();
-        $customDate = $request->input('custom_date');
         $filter = $request->input('filter', 'all');
+        $customDate = $request->input('custom_date');
 
-        $query = Ticket::forAdmin($user)
-            ->with(['user', 'department'])
-            ->orderBy('created_at', 'desc');
+        $query = Ticket::forAdmin($user)->with(['user', 'department'])->latest();
         $this->applyPeriodFilter($query, $filter, $customDate);
         $tickets = $query->get();
 
@@ -347,63 +274,38 @@ class AdminDashboardController extends Controller
 
         return response()->streamDownload(function () use ($tickets) {
             $handle = fopen('php://output', 'w');
-            // UTF-8 BOM untuk Microsoft Excel
             fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['No', 'Kode Tiket', 'Divisi', 'Channel', 'Kategori', 'Lokasi / Ruangan', 'Pelapor', 'Prioritas', 'Status', 'Rahasia', 'Masalah', 'Petugas', 'Tanggal Dibuat', 'Tanggal Selesai']);
 
-            fputcsv($handle, [
-                'No',
-                'Kode Tiket',
-                'Divisi',
-                'Channel',
-                'Kategori',
-                'Lokasi / Ruangan',
-                'Pelapor',
-                'Prioritas',
-                'Status',
-                'Rahasia',
-                'Masalah',
-                'Petugas',
-                'Tanggal Dibuat',
-                'Tanggal Selesai',
-            ]);
-
-            foreach ($tickets as $index => $ticket) {
+            foreach ($tickets as $i => $t) {
                 fputcsv($handle, [
-                    $index + 1,
-                    $ticket->kode_tiket,
-                    $ticket->department?->name ?? 'Umum',
-                    strtoupper($ticket->source_channel ?? 'telegram'),
-                    $ticket->kategori,
-                    $ticket->lokasi ?? $ticket->ruangan ?? '-',
-                    $ticket->is_confidential ? 'Anonim (Terlindungi)' : ($ticket->user?->name ?? 'Warga'),
-                    $ticket->prioritas,
-                    strtoupper($ticket->status),
-                    $ticket->is_confidential ? 'Ya' : 'Tidak',
-                    $ticket->masalah_baku ?: $ticket->masalah_asli,
-                    $ticket->petugas ?? '-',
-                    $ticket->created_at?->format('Y-m-d H:i') ?? '-',
-                    $ticket->resolved_at?->format('Y-m-d H:i') ?? '-',
+                    $i + 1,
+                    $t->kode_tiket,
+                    $t->department?->name ?? 'Umum',
+                    strtoupper($t->source_channel ?? 'telegram'),
+                    $t->kategori,
+                    $t->lokasi ?? $t->ruangan ?? '-',
+                    $t->is_confidential ? 'Anonim (Terlindungi)' : ($t->user?->name ?? 'Warga'),
+                    $t->prioritas,
+                    strtoupper($t->status),
+                    $t->is_confidential ? 'Ya' : 'Tidak',
+                    $t->masalah_baku ?: $t->masalah_asli,
+                    $t->petugas ?? '-',
+                    $t->created_at?->format('Y-m-d H:i') ?? '-',
+                    $t->resolved_at?->format('Y-m-d H:i') ?? '-',
                 ]);
             }
-
             fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /**
-     * Export PDF resmi menggunakan library barryvdh/laravel-dompdf (Rubrik SAS 5 Poin).
-     */
     public function exportPdf(Request $request)
     {
         $user = Auth::user();
-        $customDate = $request->input('custom_date');
         $filter = $request->input('filter', 'all');
+        $customDate = $request->input('custom_date');
 
-        $query = Ticket::forAdmin($user)
-            ->with(['user', 'department', 'lostFoundDetail'])
-            ->orderBy('created_at', 'desc');
+        $query = Ticket::forAdmin($user)->with(['user', 'department', 'lostFoundDetail'])->latest();
         $this->applyPeriodFilter($query, $filter, $customDate);
         $tickets = $query->get();
 
@@ -414,19 +316,14 @@ class AdminDashboardController extends Controller
         $pdf = Pdf::loadView('admin.export_pdf', compact('tickets', 'filter', 'customDate', 'scopeLabel'))
             ->setPaper('a4', 'landscape');
 
-        $filename = 'Laporan_Helpdesk_' . ($user->department?->code ?? 'ALL') . '_' . date('Ymd') . '.pdf';
-
-        return $pdf->download($filename);
+        return $pdf->download('Laporan_Helpdesk_' . ($user->department?->code ?? 'ALL') . '_' . date('Ymd') . '.pdf');
     }
 
     protected function applyPeriodFilter($query, string $filter, ?string $customDate = null): void
     {
         if (!empty($customDate)) {
             $query->whereDate('created_at', $customDate);
-            return;
-        }
-
-        if ($filter === 'week') {
+        } elseif ($filter === 'week') {
             $query->where('created_at', '>=', now()->startOfWeek());
         } elseif ($filter === 'month') {
             $query->where('created_at', '>=', now()->startOfMonth());
@@ -436,77 +333,68 @@ class AdminDashboardController extends Controller
     }
 
     /**
-     * Membangun data tren grafik yang 100% kompatibel dengan SQLite (strftime) & MySQL.
+     * Grouping grafik tren berbasis Carbon/Collection (kompatibel SQLite & MySQL tanpa query mentah kompleks).
      */
     protected function buildTrendChart($baseQuery, string $filter, ?string $customDate): array
     {
-        $driver = DB::getDriverName();
-        $chartLabels = [];
-        $chartData = [];
+        $labels = [];
+        $data = [];
 
         if (!empty($customDate)) {
-            $hourExpr = $driver === 'sqlite'
-                ? "CAST(strftime('%H', created_at) AS INTEGER)"
-                : 'HOUR(created_at)';
-
-            $trend = (clone $baseQuery)
-                ->select(DB::raw("{$hourExpr} as hour"), DB::raw('COUNT(*) as total'))
-                ->whereDate('created_at', $customDate)
-                ->groupBy('hour')
-                ->orderBy('hour')
-                ->get()
-                ->keyBy('hour');
-
-            for ($i = 6; $i <= 18; $i++) {
-                $chartLabels[] = str_pad((string) $i, 2, '0', STR_PAD_LEFT) . ':00';
-                $chartData[] = (int) ($trend->get($i)->total ?? 0);
+            $counts = (clone $baseQuery)->whereDate('created_at', $customDate)->get(['created_at'])
+                ->groupBy(fn ($t) => (int) $t->created_at->format('H'))->map->count();
+            for ($h = 6; $h <= 18; $h++) {
+                $labels[] = str_pad((string) $h, 2, '0', STR_PAD_LEFT) . ':00';
+                $data[] = $counts->get($h, 0);
             }
-
-            return [$chartLabels, $chartData];
+            return [$labels, $data];
         }
 
         if ($filter === 'year') {
-            $monthExpr = $driver === 'sqlite'
-                ? "CAST(strftime('%m', created_at) AS INTEGER)"
-                : 'MONTH(created_at)';
-
-            $trend = (clone $baseQuery)
-                ->select(DB::raw("{$monthExpr} as month"), DB::raw('COUNT(*) as total'))
-                ->where('created_at', '>=', now()->startOfYear())
-                ->groupBy('month')
-                ->orderBy('month')
-                ->get()
-                ->keyBy('month');
-
+            $counts = (clone $baseQuery)->where('created_at', '>=', now()->startOfYear())->get(['created_at'])
+                ->groupBy(fn ($t) => (int) $t->created_at->format('n'))->map->count();
             $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
             foreach (range(1, 12) as $m) {
-                $chartLabels[] = $months[$m - 1];
-                $chartData[] = (int) ($trend->get($m)->total ?? 0);
+                $labels[] = $months[$m - 1];
+                $data[] = $counts->get($m, 0);
             }
-
-            return [$chartLabels, $chartData];
+            return [$labels, $data];
         }
 
         $days = $filter === 'month' ? 30 : 7;
-        $dateExpr = $driver === 'sqlite'
-            ? "strftime('%Y-%m-%d', created_at)"
-            : 'DATE(created_at)';
-
-        $trend = (clone $baseQuery)
-            ->select(DB::raw("{$dateExpr} as date"), DB::raw('COUNT(*) as total'))
-            ->where('created_at', '>=', now()->subDays($days))
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get()
-            ->keyBy('date');
+        $counts = (clone $baseQuery)->where('created_at', '>=', now()->subDays($days))->get(['created_at'])
+            ->groupBy(fn ($t) => $t->created_at->format('Y-m-d'))->map->count();
 
         for ($i = $days - 1; $i >= 0; $i--) {
-            $date = now()->subDays($i)->format('Y-m-d');
-            $chartLabels[] = now()->subDays($i)->format('d M');
-            $chartData[] = (int) ($trend->get($date)->total ?? 0);
+            $d = now()->subDays($i);
+            $labels[] = $d->format('d M');
+            $data[] = $counts->get($d->format('Y-m-d'), 0);
         }
 
-        return [$chartLabels, $chartData];
+        return [$labels, $data];
+    }
+
+    protected function ensureDivisionDetail(Ticket $ticket, string $deptCode): void
+    {
+        if ($deptCode === 'SARPRAS' && !$ticket->sarprasDetail) {
+            TicketSarprasDetail::create(['ticket_id' => $ticket->id, 'nama_aset' => 'Fasilitas Sekolah', 'tingkat_kerusakan' => 'sedang']);
+        } elseif ($deptCode === 'KEAMANAN' && !$ticket->lostFoundDetail) {
+            TicketLostFoundDetail::create([
+                'ticket_id' => $ticket->id,
+                'jenis_laporan' => 'hilang',
+                'nama_barang' => 'Barang Laporan Disposisi',
+                'lokasi_kejadian' => $ticket->lokasi ?? $ticket->ruangan,
+                'claim_status' => $ticket->status === 'selesai' ? 'claimed' : 'unclaimed',
+            ]);
+        } elseif ($deptCode === 'KESISWAAN' && !$ticket->kesiswaanDetail) {
+            TicketKesiswaanDetail::create([
+                'ticket_id' => $ticket->id,
+                'jenis_kasus' => 'Aduan Disposisi',
+                'tingkat_kerahasiaan' => 'rahasia',
+                'butuh_konseling' => true,
+                'pelapor_anonim' => true,
+            ]);
+        }
     }
 
     protected function sendStatusNotification(Ticket $ticket): void
@@ -515,26 +403,19 @@ class AdminDashboardController extends Controller
             return;
         }
 
-        $kode = $ticket->kode_tiket;
-        $status = strtoupper($ticket->status);
-        $deptName = $ticket->department?->name ?? 'Helpdesk Sekolah';
         $trackUrl = url('/lacak-tiket?ticket_id=' . $ticket->id);
+        $deptName = $ticket->department?->name ?? 'Helpdesk Sekolah';
+        $status = strtoupper($ticket->status);
 
         if ($ticket->source_channel === 'telegram' && !empty($ticket->user->telegram_chat_id)) {
-            $msg = "🔔 <b>Update Status Tiket {$kode}</b>\n"
-                . "🏢 Divisi: {$deptName}\n"
-                . "📌 Status: <b>{$status}</b>\n"
-                . ($ticket->petugas ? "👷 Petugas: {$ticket->petugas}\n" : '')
-                . "\n🔎 Detail & ulasan: {$trackUrl}";
-
+            $msg = "🔔 <b>Update Status Tiket {$ticket->kode_tiket}</b>\n🏢 Divisi: {$deptName}\n📌 Status: <b>{$status}</b>"
+                . ($ticket->petugas ? "\n👷 Petugas: {$ticket->petugas}" : '')
+                . "\n\n🔎 Detail & ulasan: {$trackUrl}";
             $this->telegram->sendMessage($ticket->user->telegram_chat_id, $msg);
         } elseif ($ticket->source_channel === 'whatsapp' && !empty($ticket->user->phone_number)) {
-            $msg = "🔔 *Update Status Tiket {$kode}*\n"
-                . "Divisi: {$deptName}\n"
-                . "Status: *{$status}*\n"
-                . ($ticket->petugas ? "Petugas: {$ticket->petugas}\n" : '')
-                . "\nPantau status: {$trackUrl}";
-
+            $msg = "🔔 *Update Status Tiket {$ticket->kode_tiket}*\nDivisi: {$deptName}\nStatus: *{$status}*"
+                . ($ticket->petugas ? "\nPetugas: {$ticket->petugas}" : '')
+                . "\n\nPantau status: {$trackUrl}";
             $this->fonnte->sendMessage($ticket->user->phone_number, $msg);
         }
     }

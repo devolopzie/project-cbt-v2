@@ -29,7 +29,7 @@ class TelegramBotService
         }
 
         try {
-            $response = Http::timeout(10)->post("{$this->baseUrl}/sendMessage", [
+            $response = Http::retry(2, 600)->timeout(15)->post("{$this->baseUrl}/sendMessage", [
                 'chat_id' => $chatId,
                 'text' => $text,
                 'parse_mode' => $parseMode,
@@ -57,13 +57,18 @@ class TelegramBotService
             $params['offset'] = $offset;
         }
 
-        $response = Http::timeout($timeout + 10)->get("{$this->baseUrl}/getUpdates", $params);
-        if (!$response->successful()) {
-            Log::warning('Telegram getUpdates error: ' . $response->body());
+        try {
+            $response = Http::connectTimeout(10)->timeout($timeout + 10)->get("{$this->baseUrl}/getUpdates", $params);
+            if (!$response->successful()) {
+                Log::warning('Telegram getUpdates error: ' . $response->body());
+                return [];
+            }
+
+            return $response->json('result', []);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram getUpdates connection timeout: ' . $e->getMessage());
             return [];
         }
-
-        return $response->json('result', []);
     }
 
     /**

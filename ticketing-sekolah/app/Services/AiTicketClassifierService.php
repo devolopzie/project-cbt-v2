@@ -20,13 +20,25 @@ class AiTicketClassifierService
             return "Halo {$senderName}! 👋 Ada yang bisa saya bantu hari ini? Silakan ceritakan kendala fasilitas, barang hilang/temuan, atau aduan yang ingin dilaporkan.";
         }
 
+        // 0. Niat melapor tanpa detail masalah/lokasi (contoh: "saya mau laporan", "mau lapor min")
+        $words = explode(' ', $clean);
+        $intentOnlyPhrases = [
+            'mau lapor', 'mau laporan', 'mau melapor', 'ingin lapor', 'ingin melapor',
+            'saya mau lapor', 'saya mau laporan', 'saya ingin lapor', 'saya ingin melapor',
+            'aku mau lapor', 'aku mau laporan', 'izin lapor', 'izin melapor',
+            'mau buat laporan', 'mau bikin laporan', 'lapor', 'laporan', 'lapor min', 'lapor pak', 'lapor bu',
+        ];
+        if (in_array($clean, $intentOnlyPhrases, true) || (count($words) <= 5 && preg_match('/^(saya|aku|gue|gua|izin|mau|ingin|min|pak|bu|kak)?\s*(mau|ingin|izin)?\s*(buat|bikin)?\s*(lapor|laporan|melapor|ngadu|aduin|aduan)(\s+(min|pak|bu|kak|dong|nih|ya))?$/i', $clean))) {
+            return "Siap, <b>{$senderName}</b>! Silakan ceritakan <b>detail kendala/kejadiannya</b> dan <b>lokasi/ruangannya</b> ya (boleh sekalian kirim foto bukti jika ada). Setelah jelas, langsung saya buatkan nomor tiketnya.";
+        }
+
         // Jika mengandung kata kunci laporan nyata, langsung lanjut ke pembuatan tiket
         $reportIndicators = [
             'rusak', 'bocor', 'mati', 'patah', 'korslet', 'error', 'macet', 'panas', 'bermasalah', 'netes', 'pecah', 'jebol',
             'hilang', 'kehilangan', 'nemu', 'menemukan', 'temuan', 'tertinggal', 'ketinggalan', 'pencurian', 'maling',
             'bully', 'bullying', 'perundungan', 'palak', 'dipalak', 'konseling', 'berantem', 'berkelahi', 'ancam', 'ejek',
             'rokok', 'ngerokok', 'merokok', 'vape', 'bolos', 'tawuran', 'kelahi', 'nakal', 'melanggar',
-            'lapor', 'laporan', 'keluhan', 'aduan', 'tolong perbaiki', 'minta tolong',
+            'tolong perbaiki', 'minta tolong',
         ];
         if ($this->containsAny($clean, $reportIndicators)) {
             return null;
@@ -38,10 +50,9 @@ class AiTicketClassifierService
             'assalamualaikum', 'assalamu alaikum', 'salam', 'selamat pagi', 'pagi', 'selamat siang', 'siang',
             'selamat sore', 'sore', 'selamat malam', 'malam', 'permisi', 'min', 'admin', 'bot', 'kak', 'pak', 'bu',
         ];
-        $words = explode(' ', $clean);
         if (in_array($clean, $greetings, true) || (count($words) <= 3 && $this->containsAny($clean, ['halo', 'hallo', 'hai', 'hello', 'assalamualaikum', 'permisi', 'pagi', 'siang', 'sore', 'malam', 'tes', 'test']))) {
             return "Halo <b>{$senderName}</b>! 👋\n\n"
-                . "Saya asisten <b>Helpdesk AI SMK Wikrama Bogor</b>. Ada kendala atau hal yang ingin Anda laporkan hari ini?\n\n"
+                . "Saya asisten <b>Aduanku.AI SMK Wikrama Bogor</b>. Ada kendala atau hal yang ingin Anda laporkan hari ini?\n\n"
                 . "Anda bisa langsung ceritakan dengan bahasa santai, misalnya:\n"
                 . "• 🔧 <i>\"AC di Lab PPLG 1 bocor airnya netes\"</i> (Sarpras)\n"
                 . "• 🛡️ <i>\"Saya kehilangan tumbler biru di kantin\"</i> (Keamanan)\n"
@@ -78,7 +89,7 @@ class AiTicketClassifierService
     {
         $startedAt = microtime(true);
         $apiKey = config('services.gemini.api_key');
-        $model = config('services.gemini.model', 'gemini-2.5-flash');
+        $model = config('services.gemini.model', 'gemini-3.5-flash-lite');
 
         if (!empty($apiKey)) {
             try {
@@ -179,26 +190,32 @@ PROMPT;
         // 1. Deteksi KESISWAAN & BK (Prioritas deteksi privasi tertinggi)
         $kesiswaanKeywords = [
             'bully', 'bullying', 'dirundung', 'perundungan', 'palak', 'dipalak', 'ejek', 'diejek',
-            'konseling', 'curhat', 'bk', 'kesiswaan', 'berantem', 'berkelahi', 'tawuran',
+            'konseling', 'curhat', 'bk', 'kesiswaan', 'berantem', 'berkelahi', 'tawuran', 'tauran',
             'intimidasi', 'ancam', 'diancam', 'rahasia', 'stres', 'depresi', 'pelecehan', 'bolos',
             'rokok', 'ngerokok', 'merokok', 'vape', 'pelanggaran', 'siswa', 'siswi', 'murid',
+            'kekerasan', 'pukul', 'dipukul', 'tonjok', 'ditonjok', 'keroyok', 'dikeroyok',
+            'bacok', 'sajam', 'ribut', 'hantam', 'antem', 'aniaya', 'geng', 'miras', 'mabuk', 'anak wikrama',
         ];
         if ($this->containsAny($lower, $kesiswaanKeywords)) {
-            $isBullying = $this->containsAny($lower, ['bully', 'bullying', 'perundungan', 'palak', 'dipalak', 'ancam', 'pelecehan', 'berkelahi']);
+            $isUrgentViolence = $this->containsAny($lower, [
+                'bully', 'bullying', 'perundungan', 'palak', 'dipalak', 'ancam', 'pelecehan', 'berkelahi',
+                'berantem', 'tawuran', 'tauran', 'kekerasan', 'pukul', 'dipukul', 'tonjok', 'keroyok',
+                'dikeroyok', 'bacok', 'sajam', 'aniaya', 'hantam', 'antem',
+            ]);
 
             return [
                 'department_code' => 'KESISWAAN',
-                'kategori' => $isBullying ? 'Laporan Bullying' : 'Konseling & Aduan Siswa',
-                'prioritas' => $isBullying ? 'Tinggi' : 'Sedang',
+                'kategori' => $isUrgentViolence ? 'Kekerasan / Bullying & Tawuran' : 'Konseling & Aduan Siswa',
+                'prioritas' => $isUrgentViolence ? 'Tinggi' : 'Sedang',
                 'ruangan' => $this->extractRoom($message) ?? 'Ruang BK',
                 'masalah_baku' => 'Laporan pengaduan siswa bersifat rahasia: ' . trim($message),
-                'rangkuman_ai' => $isBullying
-                    ? 'Dugaan kasus perundungan/intimidasi siswa, ditandai sangat rahasia dan butuh penanganan segera oleh BK.'
+                'rangkuman_ai' => $isUrgentViolence
+                    ? 'Dugaan kasus kekerasan/tawuran/perundungan siswa, ditandai sangat rahasia dan butuh penanganan segera oleh Kesiswaan & BK.'
                     : 'Permintaan pendampingan/konseling atau aduan siswa bersifat rahasia untuk tim Kesiswaan & BK.',
                 'is_confidential' => true,
                 'detail' => [
-                    'jenis_kasus' => $isBullying ? 'Perundungan / Bullying' : 'Konseling & Aduan Siswa',
-                    'tingkat_kerahasiaan' => $isBullying ? 'sangat_rahasia' : 'rahasia',
+                    'jenis_kasus' => $isUrgentViolence ? 'Kekerasan / Bullying / Tawuran' : 'Konseling & Aduan Siswa',
+                    'tingkat_kerahasiaan' => $isUrgentViolence ? 'sangat_rahasia' : 'rahasia',
                     'butuh_konseling' => true,
                 ],
             ];
