@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Aduanku.AI - Portal Pelaporan Terpadu SMK Wikrama Bogor')</title>
 
-    <!-- Google Fonts: Outfit, Plus Jakarta Sans, JetBrains Mono -->
+    <!-- Google Fonts: Oswald, Montserrat, Outfit, Plus Jakarta Sans, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Font Awesome 6.5.1 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
@@ -20,25 +20,18 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        sans: ['Montserrat', '"Plus Jakarta Sans"', 'sans-serif'],
+                        arch: ['Oswald', 'Outfit', 'sans-serif'],
                         display: ['Outfit', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
                     },
                     colors: {
-                        navy: {
-                            DEFAULT: '#0F172A',
-                            brand: '#1E3A8A',
-                            royal: '#1D4ED8',
-                        },
-                        surface: {
-                            DEFAULT: '#F8FAFC',
-                            subtle: '#F1F5F9',
-                        },
-                        divisi: {
-                            sapras: '#B45309',
-                            bk: '#4338CA',
-                            kesiswaan: '#047857',
-                            keamanan: '#BE123C',
+                        arch: {
+                            bg: '#272727',
+                            rail: '#202020',
+                            card: '#2F2F2F',
+                            gold: '#C5A47E',
+                            goldHover: '#D4B692',
                         }
                     }
                 }
@@ -54,18 +47,16 @@
             scroll-behavior: auto !important;
         }
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #FFFFFF;
-            color: #0F172A;
+            font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+            background-color: #272727;
+            color: #F8FAFC;
             line-height: 1.65;
             overflow-x: hidden;
         }
-        h1, h2, h3, h4, .font-display {
-            font-family: 'Outfit', sans-serif;
-            letter-spacing: -0.025em;
+        .font-arch {
+            font-family: 'Oswald', 'Outfit', sans-serif;
         }
 
-        /* Accessible Interaction Affordances & Focus Ring (R-32, R-39) */
         a[href],
         button:not(:disabled),
         [role="button"]:not([aria-disabled="true"]),
@@ -85,58 +76,48 @@
         input:focus-visible,
         select:focus-visible,
         textarea:focus-visible {
-            outline: 2px solid #1D4ED8;
+            outline: 2px solid #C5A47E;
             outline-offset: 3px;
         }
 
-        /* Manual 3D Flip Utilities (SKILL.md) */
-        .perspective-1000 {
-            perspective: 1200px;
-        }
-        .preserve-3d {
-            transform-style: preserve-3d;
-        }
-        .backface-hidden {
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-        }
-        .rotate-y-180 {
-            transform: rotateY(180deg);
-        }
-
-        /* Primary Institutional CTA */
+        /* Architectural Gold & Charcoal CTA */
         .cta-primary {
-            background-color: #1E3A8A;
-            color: #FFFFFF;
+            background-color: #C5A47E;
+            color: #181818;
             transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.2s ease;
         }
         .cta-primary:hover {
-            background-color: #1D4ED8;
-            box-shadow: 0 12px 26px -8px rgba(29, 78, 216, 0.42);
+            background-color: #D4B692;
+            box-shadow: 0 12px 26px -8px rgba(197, 164, 126, 0.38);
             transform: translateY(-1px);
         }
-        .cta-primary:active {
-            transform: translateY(0);
+
+        /* Vertical architectural grid lines */
+        .arch-grid-lines {
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+            background-size: 25% 100%;
         }
 
-        /* Subtle Architectural Backgrounds & Smooth Motion */
+        /* Clipped image typography for signature stat */
+        .arch-text-clip {
+            background-size: cover;
+            background-position: center;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Shared page utility classes (also used on /barang-hilang) */
         .bg-dot-grid {
             background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
             background-size: 24px 24px;
-        }
-        .bg-blueprint-dark {
-            background-color: #0F172A;
-            background-image:
-                linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-            background-size: 40px 40px;
         }
         .card-elevate {
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
         }
         .card-elevate:hover {
             transform: translateY(-4px);
-            box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.35);
         }
         .reveal-up {
             opacity: 0;
@@ -157,89 +138,57 @@
                 transform: none;
             }
         }
-
-        /* Division Card Hover Lift + Subtle Color-Keyed Shadow */
-        .divisi-card-wrap {
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .divisi-card-wrap:hover {
-            transform: translateY(-8px);
-        }
-        .divisi-card-wrap:hover .divisi-face-front {
-            box-shadow: var(--divisi-hover-glow);
-            border-color: var(--divisi-border-hover);
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .divisi-card-wrap,
-            .flip-card-inner,
-            .cta-primary {
-                transition: none !important;
-            }
-            .divisi-card-wrap:hover,
-            .cta-primary:hover {
-                transform: none !important;
-            }
-        }
     </style>
     @stack('styles')
 </head>
-<body class="antialiased min-h-screen flex flex-col bg-white text-[#0F172A] overflow-x-hidden selection:bg-[#1D4ED8] selection:text-white">
+<body class="antialiased min-h-screen flex flex-col bg-[#272727] text-slate-100 selection:bg-[#C5A47E] selection:text-[#181818]">
 
-    <!-- Skip to Main Content (R-32) -->
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[70] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-[#1E3A8A] focus:text-white focus:font-bold focus:text-sm">
-        Lewati ke konten utama
-    </a>
-
-    <!-- Formal Institutional Header / Navbar -->
-    <header class="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
-            <!-- Left: Institutional Brand -->
-            <a href="{{ route('home') }}" class="flex items-center gap-3 min-h-[44px] group shrink-0">
-                <span class="w-10 h-10 rounded-xl bg-[#1E3A8A] text-white flex items-center justify-center text-sm shadow-sm group-hover:bg-[#1D4ED8] transition-colors" aria-hidden="true">
-                    <i class="fas fa-shield-halved"></i>
-                </span>
+    <!-- Architectural Top Navbar -->
+    <header class="fixed top-0 inset-x-0 z-50 bg-[#202020]/90 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+            <a href="{{ route('home') }}" class="flex items-center min-h-[44px] group shrink-0">
                 <div class="leading-tight">
-                    <span class="font-display font-extrabold text-lg text-[#0F172A] block">
-                        Aduanku<span class="text-[#1D4ED8]">.AI</span>
+                    <span class="font-arch font-bold text-lg tracking-wider uppercase text-white block">
+                        aduanku<span class="text-[#C5A47E]">.ai</span>
                     </span>
-                    <span class="text-[11px] font-medium text-[#475569] block">SMK Wikrama Bogor</span>
+                    <span class="text-[10px] font-mono tracking-widest uppercase text-slate-400 block">SMK Wikrama Bogor</span>
                 </div>
             </a>
 
-            <!-- Center: Quick Nav -->
-            <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-1 text-sm font-semibold text-[#475569]">
-                <a href="{{ route('home') }}#about" data-lenis-scroll="#about" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Tentang</a>
-                <a href="{{ route('home') }}#divisi" data-lenis-scroll="#divisi" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Divisi</a>
-                <a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Alur Layanan</a>
-                <a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg hover:text-[#0F172A] hover:bg-slate-100 transition-colors">Lacak Tiket</a>
-                <a href="{{ route('barang_hilang') }}" class="px-3.5 py-2.5 min-h-[44px] inline-flex items-center rounded-lg transition-colors {{ request()->routeIs('barang_hilang') ? 'text-[#1D4ED8] bg-blue-50' : 'hover:text-[#0F172A] hover:bg-slate-100' }}">Barang Hilang</a>
+            <!-- Center Spaced Uppercase Links -->
+            <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">
+                <a href="{{ route('home') }}" class="py-2 transition-colors {{ request()->routeIs('home') ? 'text-[#C5A47E]' : 'hover:text-[#C5A47E]' }}">Beranda</a>
+                <a href="{{ route('home') }}#about" data-lenis-scroll="#about" class="py-2 hover:text-[#C5A47E] transition-colors">Tentang</a>
+                <a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="py-2 hover:text-[#C5A47E] transition-colors">Alur Pelaporan</a>
+                <a href="{{ route('barang_hilang') }}" class="py-2 transition-colors {{ request()->routeIs('barang_hilang') ? 'text-[#C5A47E]' : 'hover:text-[#C5A47E]' }}">Barang Hilang</a>
+                <a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="py-2 hover:text-[#C5A47E] transition-colors">Lacak Tiket</a>
             </nav>
 
-            <!-- Right: Auth, Primary CTA & Mobile Toggle -->
+            <!-- Right Controls -->
             <div class="flex items-center gap-2.5">
-                <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center px-4 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-[#334155] border border-slate-300 hover:border-slate-400 hover:bg-slate-50 transition-colors">
-                    Portal Admin
+                <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center px-4 py-2 min-h-[40px] rounded-full text-[11px] font-bold uppercase tracking-widest text-slate-200 border border-white/20 hover:border-[#C5A47E] hover:text-[#C5A47E] transition-colors">
+                    Admin
                 </a>
-                <a href="https://t.me/lapwik_bot" target="_blank" rel="noopener noreferrer" class="cta-primary px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2">
-                    <span>Lapor Sekarang</span>
+                <a href="https://t.me/lapwik_bot" target="_blank" rel="noopener noreferrer" class="cta-primary px-4 py-2 min-h-[40px] rounded-full text-[11px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5">
+                    <span>Lapor</span>
+                    <i class="fas fa-arrow-right text-[10px]" aria-hidden="true"></i>
                 </a>
-                <button type="button" id="mobile-nav-toggle" aria-expanded="false" aria-controls="mobile-nav-panel" aria-label="Buka menu navigasi" class="md:hidden w-11 h-11 rounded-xl border border-slate-300 text-[#0F172A] hover:bg-slate-100 inline-flex items-center justify-center transition-colors">
+                <button type="button" id="mobile-nav-toggle" aria-expanded="false" aria-controls="mobile-nav-panel" aria-label="Buka menu navigasi" class="md:hidden w-10 h-10 rounded-lg border border-white/20 text-white hover:border-[#C5A47E] inline-flex items-center justify-center transition-colors">
                     <i class="fas fa-bars text-sm" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
 
         <!-- Mobile Navigation Panel -->
-        <div id="mobile-nav-panel" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 shadow-lg">
-            <nav aria-label="Navigasi mobile" class="flex flex-col gap-1 text-sm font-semibold text-[#334155]">
-                <a href="{{ route('home') }}#about" data-lenis-scroll="#about" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Tentang Sistem</a>
-                <a href="{{ route('home') }}#divisi" data-lenis-scroll="#divisi" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Empat Divisi Layanan</a>
-                <a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Alur &amp; Privasi</a>
-                <a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Lacak Status Tiket</a>
-                <a href="{{ route('barang_hilang') }}" class="mobile-nav-link px-3.5 py-3 min-h-[44px] rounded-lg hover:bg-slate-100 hover:text-[#0F172A] transition-colors">Barang Hilang (Sarpras)</a>
-                <div class="my-1 border-t border-slate-200"></div>
-                <a href="{{ route('login') }}" class="px-3.5 py-3 min-h-[44px] rounded-lg text-[#1E3A8A] hover:bg-blue-50 transition-colors">Masuk Portal Admin</a>
+        <div id="mobile-nav-panel" class="hidden md:hidden border-t border-white/10 bg-[#202020] px-4 py-3 shadow-2xl">
+            <nav aria-label="Navigasi mobile" class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-widest text-slate-200">
+                <a href="{{ route('home') }}" class="mobile-nav-link px-3 py-3 min-h-[44px] rounded-lg hover:bg-white/5 hover:text-[#C5A47E]">Beranda</a>
+                <a href="{{ route('home') }}#about" data-lenis-scroll="#about" class="mobile-nav-link px-3 py-3 min-h-[44px] rounded-lg hover:bg-white/5 hover:text-[#C5A47E]">Tentang Aduanku.AI</a>
+                <a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="mobile-nav-link px-3 py-3 min-h-[44px] rounded-lg hover:bg-white/5 hover:text-[#C5A47E]">Alur Pelaporan</a>
+                <a href="{{ route('barang_hilang') }}" class="mobile-nav-link px-3 py-3 min-h-[44px] rounded-lg hover:bg-white/5 hover:text-[#C5A47E]">Barang Hilang (Sarpras)</a>
+                <a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="mobile-nav-link px-3 py-3 min-h-[44px] rounded-lg hover:bg-white/5 hover:text-[#C5A47E]">Lacak Status Tiket</a>
+                <div class="my-1 border-t border-white/10"></div>
+                <a href="{{ route('login') }}" class="px-3 py-3 min-h-[44px] rounded-lg text-[#C5A47E] hover:bg-white/5">Masuk Portal Admin</a>
             </nav>
         </div>
     </header>
@@ -248,59 +197,52 @@
         @yield('content')
     </main>
 
-    <!-- Formal Institutional Footer -->
-    <footer class="border-t border-slate-200 bg-[#F8FAFC] pt-16 pb-12 relative z-10">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-slate-200">
-                <div class="md:col-span-5 space-y-3.5">
+    <!-- Architectural Dark Footer -->
+    <footer class="border-t border-white/10 bg-[#202020] py-12 relative z-10 text-slate-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/10">
+                <div class="md:col-span-5 space-y-3">
                     <div class="flex items-center gap-3">
-                        <span class="w-9 h-9 rounded-xl bg-[#1E3A8A] text-white flex items-center justify-center text-xs" aria-hidden="true">
-                            <i class="fas fa-shield-halved"></i>
-                        </span>
-                        <div class="leading-tight">
-                            <span class="font-display font-extrabold text-lg text-[#0F172A] block">Aduanku<span class="text-[#1D4ED8]">.AI</span></span>
-                            <span class="text-[11px] font-medium text-[#475569] block">SMK Wikrama Bogor</span>
-                        </div>
+                        <span class="font-arch font-bold text-xl tracking-wider uppercase text-white">aduanku<span class="text-[#C5A47E]">.ai</span></span>
                     </div>
-                    <p class="text-sm text-[#475569] max-w-sm leading-relaxed">
-                        Portal resmi layanan pelaporan dan tindak lanjut terpadu warga SMK Wikrama Bogor dengan klasifikasi divisi otomatis serta jaminan kerahasiaan data pelapor.
+                    <p class="text-xs sm:text-sm text-slate-400 max-w-sm leading-relaxed">
+                        Portal resmi layanan pelaporan dan penanganan terpadu warga SMK Wikrama Bogor berbasis AI Smart Router dan perlindungan privasi penuh.
                     </p>
                 </div>
 
-                <div class="md:col-span-3 space-y-3 text-sm">
-                    <h2 class="font-display font-bold text-[#0F172A] text-sm">Navigasi Portal</h2>
-                    <ul class="space-y-2 text-[#475569]">
-                        <li><a href="{{ route('home') }}#about" data-lenis-scroll="#about" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Tentang Aduanku.AI</a></li>
-                        <li><a href="{{ route('home') }}#divisi" data-lenis-scroll="#divisi" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">4 Divisi Layanan</a></li>
-                        <li><a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Alur &amp; Privasi</a></li>
-                        <li><a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Lacak Status Tiket</a></li>
-                        <li><a href="{{ route('barang_hilang') }}" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Barang Hilang (Sarpras)</a></li>
-                        <li><a href="{{ route('login') }}" class="hover:text-[#1D4ED8] transition-colors py-1 inline-block">Portal Admin</a></li>
+                <div class="md:col-span-3 space-y-2.5 text-xs uppercase tracking-widest">
+                    <h2 class="font-arch font-semibold text-[#C5A47E] text-sm">Navigasi</h2>
+                    <ul class="space-y-2 text-slate-300">
+                        <li><a href="{{ route('home') }}#about" data-lenis-scroll="#about" class="hover:text-[#C5A47E] transition-colors">About Aduanku.AI</a></li>
+                        <li><a href="{{ route('home') }}#alur" data-lenis-scroll="#alur" class="hover:text-[#C5A47E] transition-colors">Alur Pelaporan</a></li>
+                        <li><a href="{{ route('barang_hilang') }}" class="hover:text-[#C5A47E] transition-colors">Barang Hilang</a></li>
+                        <li><a href="{{ route('home') }}#lacak" data-lenis-scroll="#lacak" class="hover:text-[#C5A47E] transition-colors">Lacak Tiket</a></li>
+                        <li><a href="{{ route('login') }}" class="hover:text-[#C5A47E] transition-colors">Portal Admin</a></li>
                     </ul>
                 </div>
 
-                <div class="md:col-span-4 space-y-3 text-sm">
-                    <h2 class="font-display font-bold text-[#0F172A] text-sm">Kontak Resmi &amp; Pos Siaga</h2>
-                    <ul class="space-y-2.5 text-[#475569]">
+                <div class="md:col-span-4 space-y-2.5 text-xs sm:text-sm">
+                    <h2 class="font-arch font-semibold text-[#C5A47E] text-sm uppercase tracking-widest">Kontak &amp; Pos Siaga</h2>
+                    <ul class="space-y-2 text-slate-300">
                         <li class="flex items-center gap-2.5">
-                            <i class="fab fa-telegram text-[#1D4ED8] w-4" aria-hidden="true"></i>
-                            <a href="https://t.me/lapwik_bot" target="_blank" rel="noopener noreferrer" class="hover:text-[#1D4ED8] font-mono text-xs sm:text-sm">@lapwik_bot (Bot 24 Jam)</a>
+                            <i class="fab fa-telegram text-[#C5A47E] w-4" aria-hidden="true"></i>
+                            <a href="https://t.me/lapwik_bot" target="_blank" rel="noopener noreferrer" class="hover:text-[#C5A47E] font-mono">@lapwik_bot (Bot 24 Jam)</a>
                         </li>
                         <li class="flex items-center gap-2.5">
-                            <i class="fas fa-phone-volume text-[#BE123C] w-4" aria-hidden="true"></i>
-                            <span class="font-mono text-xs sm:text-sm">(0251) 8242411 | Pos Siaga Sekolah</span>
+                            <i class="fas fa-phone-volume text-[#C5A47E] w-4" aria-hidden="true"></i>
+                            <span class="font-mono">(0251) 8242411 | Pos Siaga Sekolah</span>
                         </li>
                         <li class="flex items-center gap-2.5">
-                            <i class="fas fa-location-dot text-[#047857] w-4" aria-hidden="true"></i>
+                            <i class="fas fa-location-dot text-[#C5A47E] w-4" aria-hidden="true"></i>
                             <span>Jl. Raya Wangun, Kel. Sindangsari, Kota Bogor</span>
                         </li>
                     </ul>
                 </div>
             </div>
 
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
-                <span>&copy; {{ date('Y') }} SMK Wikrama Bogor. Sistem Pelaporan Sekolah Universal.</span>
-                <span class="font-mono font-medium text-[#1E3A8A]">Sapras / BK / Kesiswaan / Keamanan</span>
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+                <span>&copy; {{ date('Y') }} SMK Wikrama Bogor. Aduanku.AI Multi-Divisi.</span>
+                <span class="font-mono text-[#C5A47E]">Sarpras / Keamanan / Kesiswaan &amp; BK</span>
             </div>
         </div>
     </footer>
@@ -313,36 +255,25 @@
         document.addEventListener('DOMContentLoaded', function () {
             const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-            // Mobile Navigation Menu Toggle (Keyboard & Escape Support)
             const mobileBtn = document.getElementById('mobile-nav-toggle');
             const mobilePanel = document.getElementById('mobile-nav-panel');
             if (mobileBtn && mobilePanel) {
                 function setMenuOpen(isOpen) {
                     mobilePanel.classList.toggle('hidden', !isOpen);
                     mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-                    mobileBtn.setAttribute('aria-label', isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
                     const icon = mobileBtn.querySelector('i');
-                    if (icon) {
-                        icon.className = isOpen ? 'fas fa-xmark text-base' : 'fas fa-bars text-sm';
-                    }
+                    if (icon) icon.className = isOpen ? 'fas fa-xmark text-base' : 'fas fa-bars text-sm';
                 }
 
-                mobileBtn.addEventListener('click', function () {
-                    const isCurrentlyOpen = !mobilePanel.classList.contains('hidden');
-                    setMenuOpen(!isCurrentlyOpen);
-                });
-
-                document.addEventListener('keydown', function (e) {
+                mobileBtn.addEventListener('click', () => setMenuOpen(mobilePanel.classList.contains('hidden')));
+                document.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape' && !mobilePanel.classList.contains('hidden')) {
                         setMenuOpen(false);
                         mobileBtn.focus();
                     }
                 });
-
-                mobilePanel.querySelectorAll('.mobile-nav-link').forEach(function (link) {
-                    link.addEventListener('click', function () {
-                        setMenuOpen(false);
-                    });
+                mobilePanel.querySelectorAll('.mobile-nav-link').forEach((link) => {
+                    link.addEventListener('click', () => setMenuOpen(false));
                 });
             }
 
@@ -350,7 +281,6 @@
                 gsap.registerPlugin(ScrollTrigger);
             }
 
-            // Smooth reveal-on-scroll for .reveal-up blocks
             const revealEls = document.querySelectorAll('.reveal-up');
             if (revealEls.length > 0) {
                 if (prefersReducedMotion || !('IntersectionObserver' in window)) {
@@ -369,15 +299,8 @@
             }
 
             if (!prefersReducedMotion && typeof Lenis !== 'undefined') {
-                const lenis = new Lenis({
-                    duration: 1.05,
-                    smoothWheel: true,
-                });
-
-                if (typeof ScrollTrigger !== 'undefined') {
-                    lenis.on('scroll', ScrollTrigger.update);
-                }
-
+                const lenis = new Lenis({ duration: 1.05, smoothWheel: true });
+                if (typeof ScrollTrigger !== 'undefined') lenis.on('scroll', ScrollTrigger.update);
                 function raf(time) {
                     lenis.raf(time);
                     requestAnimationFrame(raf);
@@ -390,7 +313,7 @@
                         const targetEl = targetSel ? document.querySelector(targetSel) : null;
                         if (targetEl && window.location.pathname === '/') {
                             e.preventDefault();
-                            lenis.scrollTo(targetEl, { offset: -80 });
+                            lenis.scrollTo(targetEl, { offset: -72 });
                         }
                     });
                 });

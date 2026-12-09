@@ -4,400 +4,434 @@
 
 @section('content')
 
-{{-- 1. HERO SECTION --}}
-<section class="relative overflow-hidden border-b border-slate-200 bg-[#F8FAFC] min-h-[calc(100vh-4.5rem)] flex items-center">
-    <img src="{{ asset('images/hero-bg.jpg') }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
-    <div class="absolute inset-0 bg-gradient-to-r from-[#F8FAFC]/95 via-[#F8FAFC]/80 to-[#F8FAFC]/30 pointer-events-none" aria-hidden="true"></div>
-    <div class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 reveal-up">
-        @if(session('success'))
-            <div role="status" class="mb-6 max-w-xl px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#065F46] text-sm font-medium">
-                <i class="fas fa-circle-check text-[#047857] mr-2" aria-hidden="true"></i>{{ session('success') }}
+{{-- 1. HERO SECTION (go.arch Style) --}}
+<section class="relative overflow-hidden bg-[#272727] min-h-[calc(100vh-4.5rem)] flex">
+    <!-- Left Vertical Architectural Rail -->
+    <aside class="hidden sm:flex w-20 md:w-28 lg:w-32 bg-[#202020] border-r border-white/10 flex-col justify-end py-8 px-4 md:px-6 shrink-0 z-20 select-none">
+        <div class="flex flex-col items-center gap-6">
+            <span class="font-arch text-[10px] tracking-[0.45em] uppercase text-slate-400 [writing-mode:vertical-rl] rotate-180">
+                SMK WIKRAMA BOGOR
+            </span>
+            <span class="w-px h-14 bg-white/15" aria-hidden="true"></span>
+            <div class="flex flex-col items-center gap-4 text-slate-400 text-sm">
+                <a href="https://t.me/lapwik_bot" target="_blank" rel="noopener noreferrer" aria-label="Telegram Bot" class="hover:text-[#C5A47E] transition-colors">
+                    <i class="fab fa-telegram"></i>
+                </a>
+                <button type="button" onclick="openWebChatbot()" aria-label="Buka Web Chatbot" class="hover:text-[#C5A47E] transition-colors">
+                    <i class="fas fa-robot"></i>
+                </button>
+                <a href="{{ route('barang_hilang') }}" aria-label="Barang Hilang" class="hover:text-[#C5A47E] transition-colors">
+                    <i class="fas fa-box-open"></i>
+                </a>
+                <a href="{{ route('login') }}" aria-label="Portal Admin" class="hover:text-[#C5A47E] transition-colors">
+                    <i class="fas fa-shield-halved"></i>
+                </a>
             </div>
-        @endif
+        </div>
+    </aside>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
-                <p class="font-mono text-xs sm:text-sm font-semibold text-[#1D4ED8] uppercase tracking-wide">
-                    Portal Resmi SMK Wikrama Bogor
-                </p>
-                <h1 class="font-display font-extrabold text-4xl sm:text-5xl text-[#0F172A] leading-tight">
-                    Pusat Pelaporan &amp; Layanan Sekolah Terpadu.
+    <!-- Main Architectural Hero Stage -->
+    <div class="relative flex-1 flex items-center overflow-hidden">
+        <img src="{{ asset('images/arch-hero.jpg') }}" alt="" aria-hidden="true"
+             class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
+        <div class="absolute inset-0 bg-gradient-to-r from-[#1E1E1E]/90 via-[#222222]/65 to-[#1E1E1E]/85 pointer-events-none" aria-hidden="true"></div>
+        <div class="absolute inset-0 arch-grid-lines pointer-events-none" aria-hidden="true"></div>
+
+        <!-- Subtle Watermark -->
+        <span class="hidden lg:block pointer-events-none select-none absolute -left-8 top-1/2 -translate-y-1/2 font-arch font-bold text-[120px] tracking-tight text-white/[0.04]" aria-hidden="true">
+            aduanku.ai
+        </span>
+
+        <div class="relative z-10 w-full max-w-5xl mx-auto px-6 sm:px-10 lg:px-16 py-16">
+            @if(session('success'))
+                <div role="status" class="mb-6 max-w-xl px-4 py-3 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 text-sm font-medium">
+                    <i class="fas fa-circle-check text-emerald-400 mr-2" aria-hidden="true"></i>{{ session('success') }}
+                </div>
+            @endif
+
+            <!-- Right-balanced Editorial Hero Block -->
+            <div class="max-w-2xl md:ml-auto md:text-right space-y-5 reveal-up">
+                <h1 class="font-arch font-semibold text-4xl sm:text-5xl lg:text-[54px] uppercase tracking-[0.14em] text-white leading-[1.15]">
+                    Pusat Pelaporan Sekolah Terpadu
                 </h1>
-                <p class="text-base text-[#475569] max-w-xl mx-auto lg:mx-0">
-                    Satu pintu pelaporan resmi untuk sarana prasarana, keamanan barang, kesiswaan, dan bimbingan konseling dengan perlindungan privasi penuh.
+                <p class="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl md:ml-auto">
+                    Satu pintu layanan pengaduan SMK Wikrama Bogor untuk sarana prasarana, barang hilang Sarpras, keamanan sekolah, serta bimbingan konseling dengan perlindungan privasi penuh.
                 </p>
 
-                <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                    <button type="button" onclick="openWebChatbot()" class="cta-primary px-6 py-3.5 min-h-[48px] rounded-xl text-sm font-bold inline-flex items-center gap-2">
-                        <i class="fas fa-comments" aria-hidden="true"></i>
-                        <span>Lapor via Chat Bot</span>
+                <div class="pt-3 flex flex-wrap items-center md:justify-end gap-3">
+                    <button type="button" onclick="openWebChatbot()"
+                            class="cta-primary px-7 py-3.5 min-h-[48px] rounded-full text-xs font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2.5">
+                        <span>Lapor Chatbot</span>
+                        <i class="fas fa-arrow-right text-[11px]" aria-hidden="true"></i>
                     </button>
-                    <a href="#lacak" class="px-6 py-3.5 min-h-[48px] rounded-xl bg-white border border-slate-300 hover:border-[#1D4ED8] text-sm font-semibold text-[#0F172A] inline-flex items-center">
-                        Lacak Status Tiket
+                    <a href="#lacak" data-lenis-scroll="#lacak"
+                       class="px-7 py-3.5 min-h-[48px] rounded-full border border-white/30 hover:border-[#C5A47E] text-xs font-semibold uppercase tracking-[0.2em] text-white hover:text-[#C5A47E] inline-flex items-center transition-colors">
+                        Lacak Tiket
                     </a>
-                </div>
-
-                <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs sm:text-sm text-[#475569]">
-                    <a href="https://t.me/lapwik_bot" target="_blank" rel="noopener noreferrer" class="hover:text-[#1D4ED8] font-medium">
-                        <i class="fab fa-telegram text-[#1D4ED8] mr-1.5" aria-hidden="true"></i>Telegram <strong class="font-mono">@lapwik_bot</strong>
-                    </a>
-                    <span class="text-slate-300" aria-hidden="true">|</span>
-                    <span><i class="fas fa-lock text-[#047857] mr-1.5" aria-hidden="true"></i>Mode Anonim BK &amp; Kesiswaan</span>
                 </div>
             </div>
-
-            {{-- Maskot 3D Three.js --}}
-            <!-- <div class="lg:col-span-5 flex items-center justify-center">
-                <div class="relative w-full max-w-[420px] h-[380px] sm:h-[420px] flex items-center justify-center select-none">
-                    <div class="absolute w-72 h-72 rounded-full bg-[#EFF6FF] border border-slate-200 pointer-events-none" aria-hidden="true"></div>
-                    <button type="button" onclick="openWebChatbot()" aria-label="Buka percakapan Chat Bot Helpdesk AI"
-                            class="absolute top-2 right-0 z-20 px-3.5 py-2 min-h-[40px] rounded-2xl rounded-bl-sm bg-white border border-slate-200 hover:border-[#1D4ED8] text-xs font-semibold text-[#0F172A] shadow-sm">
-                        Ada kendala? Klik untuk chat.
-                    </button>
-                    <canvas id="mascot-canvas" class="w-full h-full cursor-grab active:cursor-grabbing relative z-10" aria-label="Maskot 3D Helpdesk AI"></canvas>
-                    <div class="absolute bottom-1 inset-x-0 z-20 flex items-center justify-center gap-3">
-                        <span class="text-xs font-mono text-[#475569]">Gerakkan kursor / Klik maskot</span>
-                        <button type="button" id="mascot-motion-toggle" aria-pressed="false" class="px-3 py-1 min-h-[36px] rounded-lg border border-slate-300 bg-white text-[11px] font-mono font-semibold text-[#334155]">
-                            <span id="mascot-motion-label">Jeda</span>
-                        </button>
-                    </div>
-                </div>
-            </div> -->
         </div>
     </div>
 </section>
 
-<!-- {{-- 2. SECTION TENTANG SISTEM (ABOUT) --}}
-<section id="about" class="relative overflow-hidden py-16 sm:py-20 bg-white bg-dot-grid min-h-[calc(100vh-4.5rem)] flex items-center scroll-mt-20">
-    <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-blue-100/60 blur-3xl" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-emerald-100/50 blur-3xl" aria-hidden="true"></div>
-    <div class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 reveal-up">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div class="lg:col-span-6 space-y-5">
-                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 font-mono text-xs font-semibold text-[#1D4ED8] uppercase">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]"></span>
-                    01 / Tentang Aduanku.AI
-                </span>
-                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-[#0F172A] leading-tight">
-                    Tata kelola pelaporan sekolah yang tertib dan terukur.
-                </h2>
-                <p class="text-sm sm:text-base text-[#475569]">
-                    <strong>Aduanku.AI</strong> adalah sistem layanan pelaporan terpadu SMK Wikrama Bogor yang menggabungkan Web Chatbot, Bot Telegram, dan WhatsApp ke dalam satu sistem tiket berbasis database relasional.
-                </p>
-                <dl class="pt-4 border-t border-slate-200 grid grid-cols-2 gap-4 text-sm">
-                    <div class="p-3.5 rounded-xl bg-white/90 border border-slate-200">
-                        <dt class="font-mono text-xs text-[#475569]">Layanan Bot</dt>
-                        <dd class="font-bold text-[#0F172A] mt-0.5">Aktif 24 Jam</dd>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-white/90 border border-slate-200">
-                        <dt class="font-mono text-xs text-[#475569]">Tindak Lanjut Petugas</dt>
-                        <dd class="font-bold text-[#0F172A] mt-0.5">Senin - Jumat, 07:00 - 16:00</dd>
-                    </div>
-                </dl>
-            </div>
+{{-- 2. ABOUT ADUANKU.AI --}}
+<section id="about" class="relative overflow-hidden bg-[#272727] border-t border-white/10 min-h-[calc(100vh-4.5rem)] flex items-center py-20 scroll-mt-[72px]">
+    <div class="absolute inset-0 arch-grid-lines pointer-events-none" aria-hidden="true"></div>
+    <span class="hidden lg:block pointer-events-none select-none absolute left-4 top-24 font-sans font-extrabold text-[150px] leading-none text-white/[0.025]" aria-hidden="true">
+        About
+    </span>
 
-            <div class="lg:col-span-6 space-y-3.5">
-                <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 flex items-start gap-4">
-                    <span class="w-10 h-10 rounded-xl bg-blue-50 text-[#1D4ED8] border border-blue-200 flex items-center justify-center shrink-0">
-                        <i class="fas fa-comments" aria-hidden="true"></i>
-                    </span>
-                    <div>
-                        <h3 class="font-display font-bold text-base text-[#0F172A]">Satu Pintu Multi-Saluran</h3>
-                        <p class="text-sm text-[#475569] mt-1">Pelapor cukup mengirim pesan lewat Web Chatbot atau Telegram, lalu AI meneruskannya otomatis ke divisi terkait.</p>
-                    </div>
-                </div>
-                <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 flex items-start gap-4">
-                    <span class="w-10 h-10 rounded-xl bg-emerald-50 text-[#047857] border border-emerald-200 flex items-center justify-center shrink-0">
-                        <i class="fas fa-clipboard-check" aria-hidden="true"></i>
-                    </span>
-                    <div>
-                        <h3 class="font-display font-bold text-base text-[#0F172A]">Dokumentasi &amp; Akuntabilitas</h3>
-                        <p class="text-sm text-[#475569] mt-1">Setiap laporan mendapat nomor tiket unik, riwayat status, lampiran foto bukti, dan survei kepuasan pelapor.</p>
-                    </div>
-                </div>
-                <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 flex items-start gap-4">
-                    <span class="w-10 h-10 rounded-xl bg-rose-50 text-[#BE123C] border border-rose-200 flex items-center justify-center shrink-0">
-                        <i class="fas fa-user-shield" aria-hidden="true"></i>
-                    </span>
-                    <div>
-                        <h3 class="font-display font-bold text-base text-[#0F172A]">Sensor Privasi Otomatis</h3>
-                        <p class="text-sm text-[#475569] mt-1">Laporan BK &amp; Kesiswaan ditandai rahasia (<span class="font-mono text-xs">is_confidential</span>) dan disembunyikan dari halaman publik.</p>
-                    </div>
-                </div>
-            </div>
+    <div class="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-8 space-y-16 reveal-up">
+        <div class="text-center">
+            <h2 class="font-arch font-medium text-2xl sm:text-3xl uppercase tracking-[0.32em] text-white">
+                About <span class="text-[#C5A47E]">Aduanku.AI</span>
+            </h2>
         </div>
 
-        {{-- Statistik Publik Riil Database --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 border-t-4 border-t-[#0F172A]">
-                <span class="font-mono font-bold text-3xl text-[#0F172A] block">{{ $totalTiket }}</span>
-                <span class="text-xs sm:text-sm text-[#475569] mt-1 block">Laporan Publik Tercatat</span>
+        <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <!-- Col 1: Editorial Statement -->
+            <div class="md:col-span-7 space-y-5">
+                <h3 class="font-sans font-bold text-2xl sm:text-[26px] text-white leading-snug">
+                    kami ubah aduan menjadi aksi nyata.
+                </h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    <strong>Aduanku.AI</strong> menghubungkan Web Chatbot, Bot Telegram <span class="font-mono text-[#C5A47E]">@lapwik_bot</span>, dan WhatsApp ke dalam satu database relasional. Setiap pesan diklasifikasikan otomatis oleh AI ke divisi yang tepat, lengkap dengan pemantauan status dan sensor privasi otomatis untuk Kesiswaan &amp; BK.
+                </p>
+                <div class="pt-3 grid grid-cols-2 gap-4 border-t border-white/10 text-xs">
+                    <div>
+                        <span class="text-slate-400 uppercase tracking-widest block">Bot AI 24 Jam</span>
+                        <span class="text-white font-semibold mt-1 block">Web &amp; Telegram</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 uppercase tracking-widest block">Tindak Lanjut</span>
+                        <span class="text-[#C5A47E] font-semibold mt-1 block">{{ $tiketSelesai }} Tiket Tuntas / {{ $tiketProses }} Proses</span>
+                    </div>
+                </div>
             </div>
-            <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 border-t-4 border-t-[#047857]">
-                <span class="font-mono font-bold text-3xl text-[#047857] block">{{ $tiketSelesai }}</span>
-                <span class="text-xs sm:text-sm text-[#475569] mt-1 block">Tiket Tuntas Ditangani</span>
-            </div>
-            <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 border-t-4 border-t-[#1D4ED8]">
-                <span class="font-mono font-bold text-3xl text-[#1D4ED8] block">{{ $tiketProses }}</span>
-                <span class="text-xs sm:text-sm text-[#475569] mt-1 block">Sedang Diproses</span>
-            </div>
-            <div class="card-elevate p-5 rounded-2xl bg-white/95 border border-slate-200 border-t-4 border-t-[#1E3A8A]">
-                <span class="font-mono font-bold text-3xl text-[#0F172A] block">04</span>
-                <span class="text-xs sm:text-sm text-[#475569] mt-1 block">Divisi Sekolah Terintegrasi</span>
+
+            <!-- Col 2: Cakupan Layanan / Divisi (Wireframe Icon Stack) -->
+            <div class="md:col-span-5 space-y-6">
+                <h3 class="font-sans font-bold text-xl text-white leading-snug">
+                    cakupan<br>divisi:
+                </h3>
+                <ul class="space-y-5">
+                    <li class="group">
+                        <button type="button" onclick="openWebChatbot()" class="flex items-center gap-3.5 text-left">
+                            <span class="w-10 h-10 rounded-lg border border-[#C5A47E]/40 text-[#C5A47E] flex items-center justify-center group-hover:bg-[#C5A47E] group-hover:text-[#181818] transition-colors">
+                                <i class="fas fa-screwdriver-wrench" aria-hidden="true"></i>
+                            </span>
+                            <span class="font-arch text-xs uppercase tracking-[0.22em] text-slate-200 group-hover:text-[#C5A47E] transition-colors">
+                                Sarana Prasarana
+                            </span>
+                        </button>
+                    </li>
+                    <li class="group">
+                        <a href="{{ route('barang_hilang') }}" class="flex items-center gap-3.5">
+                            <span class="w-10 h-10 rounded-lg border border-[#C5A47E]/40 text-[#C5A47E] flex items-center justify-center group-hover:bg-[#C5A47E] group-hover:text-[#181818] transition-colors">
+                                <i class="fas fa-box-open" aria-hidden="true"></i>
+                            </span>
+                            <span class="font-arch text-xs uppercase tracking-[0.22em] text-slate-200 group-hover:text-[#C5A47E] transition-colors">
+                                Barang Hilang
+                            </span>
+                        </a>
+                    </li>
+                    <li class="group">
+                        <button type="button" onclick="openWebChatbot()" class="flex items-center gap-3.5 text-left">
+                            <span class="w-10 h-10 rounded-lg border border-[#C5A47E]/40 text-[#C5A47E] flex items-center justify-center group-hover:bg-[#C5A47E] group-hover:text-[#181818] transition-colors">
+                                <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                            </span>
+                            <span class="font-arch text-xs uppercase tracking-[0.22em] text-slate-200 group-hover:text-[#C5A47E] transition-colors">
+                                Keamanan &amp; Temuan
+                            </span>
+                        </button>
+                    </li>
+                    <li class="group">
+                        <button type="button" onclick="openWebChatbot()" class="flex items-center gap-3.5 text-left">
+                            <span class="w-10 h-10 rounded-lg border border-[#C5A47E]/40 text-[#C5A47E] flex items-center justify-center group-hover:bg-[#C5A47E] group-hover:text-[#181818] transition-colors">
+                                <i class="fas fa-user-lock" aria-hidden="true"></i>
+                            </span>
+                            <span class="font-arch text-xs uppercase tracking-[0.22em] text-slate-200 group-hover:text-[#C5A47E] transition-colors">
+                                Kesiswaan &amp; BK
+                            </span>
+                        </button>
+                    </li>
+                </ul>
             </div>
         </div>
     </div>
-</section> -->
-<!-- 
-{{-- 3. SECTION 4 DIVISI (3D FLIP CARDS) --}}
+</section>
+
+{{-- 3. WORKFLOW PELAPORAN (Connected Horizontal Architectural Pipeline) --}}
 @php
-    $divisions = [
-        ['index' => '01', 'name' => 'Sapras', 'full' => 'Sarana & Prasarana', 'icon' => 'fa-screwdriver-wrench', 'accent' => '#D97706', 'text' => '#B45309', 'bg' => '#FFFBEB', 'tagline' => 'Perbaikan fasilitas kelas, lab komputer, AC, dan kelistrikan.', 'examples' => ['AC kelas/lab bocor', 'Proyektor/HDMI mati', 'WiFi atau PC lab bermasalah', 'Meja/kursi rusak']],
-        ['index' => '02', 'name' => 'BK', 'full' => 'Bimbingan Konseling', 'icon' => 'fa-comments', 'accent' => '#4F46E5', 'text' => '#4338CA', 'bg' => '#EEF2FF', 'tagline' => 'Ruang konsultasi aman dan pendampingan privat siswa.', 'examples' => ['Jadwal konseling tatap muka', 'Tekanan akademik', 'Mediasi pertemanan', 'Konsultasi mode anonim']],
-        ['index' => '03', 'name' => 'Kesiswaan', 'full' => 'Kesiswaan & Disiplin', 'icon' => 'fa-user-shield', 'accent' => '#059669', 'text' => '#047857', 'bg' => '#ECFDF5', 'tagline' => 'Penanganan perundungan, perlindungan siswa, dan disiplin.', 'examples' => ['Laporan bullying', 'Pemalakan di sekolah', 'Pelanggaran tata tertib', 'Aspirasi kegiatan siswa']],
-        ['index' => '04', 'name' => 'Keamanan', 'full' => 'Keamanan & Lost-Found', 'icon' => 'fa-shield-halved', 'accent' => '#E11D48', 'text' => '#BE123C', 'bg' => '#FFF1F2', 'tagline' => 'Pusat informasi barang hilang, barang temuan, dan keamanan.', 'examples' => ['Kehilangan tumbler/dompet', 'Penemuan kunci/flashdisk', 'Area parkir rawan', 'Klaim barang di Pos Satpam']],
+    $workflowSteps = [
+        [
+            'num' => '01',
+            'icon' => 'fa-paper-plane',
+            'title' => 'Kirim Laporan',
+            'tag' => 'Chatbot & Telegram',
+            'desc' => 'Pelapor mengirim kendala atau barang hilang lewat Web Chatbot atau @lapwik_bot beserta foto bukti.',
+            'action' => 'chat',
+        ],
+        [
+            'num' => '02',
+            'icon' => 'fa-microchip',
+            'title' => 'Klasifikasi AI',
+            'tag' => 'Smart Router',
+            'desc' => 'AI menentukan divisi tujuan (Sarpras, Barang Hilang, Keamanan, atau BK rahasia) dan prioritas.',
+            'action' => 'none',
+        ],
+        [
+            'num' => '03',
+            'icon' => 'fa-screwdriver-wrench',
+            'title' => 'Tindak Lanjut',
+            'tag' => 'Penanganan Divisi',
+            'desc' => 'Petugas menerima tiket di dashboard, memperbarui status progres, dan mengunggah foto bukti.',
+            'action' => 'barang',
+        ],
+        [
+            'num' => '04',
+            'icon' => 'fa-circle-check',
+            'title' => 'Pantau & Rating',
+            'tag' => 'Transparansi Publik',
+            'desc' => 'Lacak status real-time memakai kode tiket unik dan beri ulasan kepuasan setelah selesai.',
+            'action' => 'lacak',
+        ],
     ];
-@endphp -->
-<!-- 
-<section id="divisi" class="py-16 sm:py-20 bg-gradient-to-b from-[#F8FAFC] to-[#EFF6FF]/60 border-y border-slate-200 min-h-[calc(100vh-4.5rem)] flex items-center scroll-mt-20">
-    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 reveal-up">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-                <p class="font-mono text-xs font-semibold text-[#1D4ED8] uppercase mb-1">02 / Empat Unit Layanan</p>
-                <h2 class="font-display font-extrabold text-3xl text-[#0F172A]">Cakupan Divisi Penanganan</h2>
-            </div>
-            <p class="text-sm text-[#475569]">Klik kartu untuk membalik dan melihat contoh laporan.</p>
+@endphp
+
+<section id="alur" class="relative overflow-hidden bg-[#272727] border-t border-white/10 min-h-[calc(100vh-4.5rem)] flex items-center py-20 scroll-mt-[72px]">
+    <div class="absolute inset-0 arch-grid-lines pointer-events-none" aria-hidden="true"></div>
+    <span class="hidden lg:block pointer-events-none select-none absolute right-6 top-16 font-sans font-extrabold text-[130px] leading-none text-white/[0.025]" aria-hidden="true">
+        Workflow
+    </span>
+
+    <div class="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-8 space-y-16 reveal-up">
+        <div class="text-center space-y-3">
+            <h2 class="font-arch font-medium text-2xl sm:text-3xl uppercase tracking-[0.32em] text-white">
+                Workflow <span class="text-[#C5A47E]">Pelaporan</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
+                Alur otomatis dari pesan masuk hingga verifikasi petugas dan ulasan pelapor.
+            </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-            @foreach($divisions as $div)
-            <div class="divisi-card-wrap perspective-1000 min-h-[370px] select-none rounded-2xl"
-                 role="button" tabindex="0" aria-pressed="false"
-                 style="--divisi-hover-glow: 0 18px 36px -14px rgba(15,23,42,0.18); --divisi-border-hover: {{ $div['accent'] }};"
-                 onclick="toggleFlipCard(this)" onkeydown="handleFlipCardKeydown(event, this)">
-                <div class="flip-card-inner relative w-full h-full preserve-3d transition-transform duration-700">
-                    {{-- Sisi Depan --}}
-                    <div class="divisi-face-front absolute inset-0 backface-hidden rounded-2xl p-6 flex flex-col justify-between bg-white border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="absolute top-0 inset-x-0 h-1" style="background-color: {{ $div['accent'] }};" aria-hidden="true"></div>
-                        <div class="flex items-center justify-between">
-                            <span class="w-11 h-11 rounded-xl flex items-center justify-center" style="background-color: {{ $div['bg'] }}; color: {{ $div['text'] }};" aria-hidden="true">
-                                <i class="fas {{ $div['icon'] }}"></i>
-                            </span>
-                            <span class="font-mono text-xs font-bold" style="color: {{ $div['text'] }};">{{ $div['index'] }}</span>
-                        </div>
-                        <div class="mt-8">
-                            <p class="font-mono text-xs font-semibold" style="color: {{ $div['text'] }};">{{ $div['full'] }}</p>
-                            <h3 class="font-display font-extrabold text-2xl text-[#0F172A]">{{ $div['name'] }}</h3>
-                            <p class="text-sm text-[#475569] mt-2">{{ $div['tagline'] }}</p>
-                        </div>
-                        <div class="pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#334155]">
-                            <span>Lihat contoh kasus</span>
-                            <i class="fas fa-rotate" aria-hidden="true"></i>
-                        </div>
+        <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Horizontal Connector Line (Desktop) -->
+            <div class="hidden lg:block absolute top-11 left-[12%] right-[12%] h-px bg-gradient-to-r from-[#C5A47E]/20 via-[#C5A47E]/60 to-[#C5A47E]/20" aria-hidden="true"></div>
+
+            @foreach($workflowSteps as $step)
+            <div class="card-elevate relative rounded-2xl bg-[#202020] border border-white/10 hover:border-[#C5A47E]/60 p-6 flex flex-col justify-between gap-6">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="relative z-10 w-11 h-11 rounded-xl bg-[#272727] border border-[#C5A47E]/50 text-[#C5A47E] flex items-center justify-center text-base shadow-sm">
+                            <i class="fas {{ $step['icon'] }}" aria-hidden="true"></i>
+                        </span>
+                        <span class="font-arch text-2xl font-bold text-[#C5A47E]/80">{{ $step['num'] }}</span>
                     </div>
 
-                    {{-- Sisi Belakang --}}
-                    <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl p-6 flex flex-col justify-between bg-[#0F172A] text-white" style="border: 1px solid {{ $div['accent'] }};">
-                        <div>
-                            <h3 class="font-display font-bold text-base mb-4">{{ $div['name'] }}</h3>
-                            <ul class="space-y-2 text-sm text-slate-200">
-                                @foreach($div['examples'] as $ex)
-                                    <li><i class="fas fa-check text-xs mr-2" style="color: {{ $div['accent'] }};" aria-hidden="true"></i>{{ $ex }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <button type="button" onclick="event.stopPropagation(); openWebChatbot();" class="w-full py-2.5 min-h-[44px] rounded-xl bg-white text-[#0F172A] font-bold text-sm hover:bg-slate-100">
-                            Lapor ke {{ $div['name'] }}
-                        </button>
+                    <div>
+                        <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400 block">{{ $step['tag'] }}</span>
+                        <h3 class="font-arch font-medium text-xl uppercase tracking-[0.14em] text-white mt-1">
+                            {{ $step['title'] }}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed">
+                            {{ $step['desc'] }}
+                        </p>
                     </div>
+                </div>
+
+                <div class="pt-3 border-t border-white/10">
+                    @if($step['action'] === 'chat')
+                        <button type="button" onclick="openWebChatbot()" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#C5A47E] hover:underline">
+                            Buka Chat Bot <i class="fas fa-arrow-right text-[9px]" aria-hidden="true"></i>
+                        </button>
+                    @elseif($step['action'] === 'barang')
+                        <a href="{{ route('barang_hilang') }}" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#C5A47E] hover:underline">
+                            Lihat Barang Hilang <i class="fas fa-arrow-right text-[9px]" aria-hidden="true"></i>
+                        </a>
+                    @elseif($step['action'] === 'lacak')
+                        <a href="#lacak" data-lenis-scroll="#lacak" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#C5A47E] hover:underline">
+                            Cek Tiket <i class="fas fa-arrow-right text-[9px]" aria-hidden="true"></i>
+                        </a>
+                    @else
+                        <span class="font-mono text-[11px] text-slate-500">Proses Otomatis AI</span>
+                    @endif
                 </div>
             </div>
             @endforeach
         </div>
     </div>
-</section> -->
-<!-- 
-{{-- 4. SECTION ALUR PELAPORAN --}}
-<section id="alur" class="relative overflow-hidden py-16 sm:py-20 bg-blueprint-dark text-white min-h-[calc(100vh-4.5rem)] flex items-center scroll-mt-20">
-    <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[540px] h-64 rounded-full bg-blue-600/20 blur-3xl" aria-hidden="true"></div>
-    <div class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 reveal-up">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
-            <div>
-                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 font-mono text-xs font-semibold text-blue-300 uppercase mb-3">
-                    03 / Alur Layanan
+</section>
+
+{{-- 4. LACAK TIKET (Clipped Stat Typography + Tracking Search) --}}
+<section id="lacak" class="relative overflow-hidden bg-[#272727] border-t border-white/10 min-h-[calc(100vh-4.5rem)] flex items-center py-20 scroll-mt-[72px]">
+    <div class="absolute inset-0 arch-grid-lines pointer-events-none" aria-hidden="true"></div>
+    <span class="hidden lg:block pointer-events-none select-none absolute left-4 bottom-8 font-sans font-extrabold text-[150px] leading-none text-white/[0.025]" aria-hidden="true">
+        lacak
+    </span>
+
+    <div class="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-8 space-y-14 reveal-up">
+        <!-- Signature Cutout Number Metric + Section Title -->
+        <div class="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-14 pb-8 border-b border-white/10">
+            <div class="flex items-center gap-4">
+                <span class="font-arch font-bold text-[100px] sm:text-[130px] leading-none arch-text-clip select-none"
+                      style="background-image: url('{{ asset('images/arch-hero.jpg') }}');">
+                    {{ str_pad((string) ($totalTiket ?? 0), 2, '0', STR_PAD_LEFT) }}
                 </span>
-                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-white">Tiga Tahapan Pelaporan</h2>
-            </div>
-            <p class="text-sm text-slate-300 max-w-sm">Proses otomatis dari chat masuk hingga verifikasi petugas dan ulasan pelapor.</p>
-        </div>
-
-        <div class="relative grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="hidden md:block absolute top-11 left-[16%] right-[16%] h-px bg-gradient-to-r from-blue-500/40 via-indigo-400/50 to-emerald-400/40" aria-hidden="true"></div>
-
-            <div class="card-elevate relative p-7 rounded-2xl border border-slate-700/80 bg-slate-900/80 backdrop-blur-sm hover:border-blue-400/60">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-400/30 text-blue-300 flex items-center justify-center text-lg">
-                        <i class="fas fa-paper-plane" aria-hidden="true"></i>
-                    </span>
-                    <span class="font-mono text-xs font-bold text-blue-300 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-400/20">TAHAP 01</span>
+                <div class="space-y-1">
+                    <p class="font-arch text-sm sm:text-base uppercase tracking-[0.22em] text-[#C5A47E]">
+                        Laporan Publik Tercatat
+                    </p>
+                    <p class="font-arch text-sm sm:text-base uppercase tracking-[0.22em] text-white">
+                        Dalam Sistem Sekolah
+                    </p>
+                    <p class="text-xs font-mono text-slate-400">
+                        {{ $tiketSelesai ?? 0 }} selesai &middot; {{ $tiketProses ?? 0 }} proses
+                    </p>
                 </div>
-                <h3 class="font-display font-bold text-xl text-white">Kirim Laporan</h3>
-                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Laporkan kendala melalui Web Chatbot atau Telegram <span class="font-mono text-blue-300">@lapwik_bot</span> beserta foto bukti jika ada.</p>
-            </div>
-
-            <div class="card-elevate relative p-7 rounded-2xl border border-slate-700/80 bg-slate-900/80 backdrop-blur-sm hover:border-indigo-400/60">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 flex items-center justify-center text-lg">
-                        <i class="fas fa-microchip" aria-hidden="true"></i>
-                    </span>
-                    <span class="font-mono text-xs font-bold text-indigo-300 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-400/20">TAHAP 02</span>
-                </div>
-                <h3 class="font-display font-bold text-xl text-white">Klasifikasi &amp; Privasi AI</h3>
-                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Sistem mengarahkan tiket ke divisi terkait dan menyensor otomatis laporan sensitif BK/Kesiswaan.</p>
-            </div>
-
-            <div class="card-elevate relative p-7 rounded-2xl border border-slate-700/80 bg-slate-900/80 backdrop-blur-sm hover:border-emerald-400/60">
-                <div class="flex items-center justify-between mb-6">
-                    <span class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-lg">
-                        <i class="fas fa-chart-line" aria-hidden="true"></i>
-                    </span>
-                    <span class="font-mono text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/20">TAHAP 03</span>
-                </div>
-                <h3 class="font-display font-bold text-xl text-white">Pantau &amp; Beri Rating</h3>
-                <p class="text-sm text-slate-300 mt-2 leading-relaxed">Lacak progres dengan kode tiket unik, lihat dokumentasi perbaikan, dan isi ulasan kepuasan.</p>
             </div>
         </div>
-    </div>
-</section> -->
 
-{{-- 5. SECTION LACAK STATUS TIKET --}}
-<section id="lacak" class="py-16 sm:py-20 bg-[#F8FAFC] bg-dot-grid border-t border-slate-200 min-h-[calc(100vh-4.5rem)] flex items-center scroll-mt-20">
-    <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center reveal-up">
-        <div class="lg:col-span-5 space-y-5">
-            <p class="font-mono text-xs font-semibold text-[#1D4ED8] uppercase">04 / Pelacakan Real-Time</p>
-            <h2 class="font-display font-extrabold text-3xl text-[#0F172A]">Lacak Status Tiket</h2>
-            <form action="{{ route('lacak_tiket') }}" method="GET" class="space-y-2.5">
-                <label for="ticket_id" class="block text-xs font-mono font-semibold text-[#334155]">Nomor atau Kode Tiket</label>
-                <div class="flex gap-2">
-                    <input type="text" id="ticket_id" name="ticket_id" value="{{ request('ticket_id') ?? (isset($ticket) && $ticket ? $ticket->id : '') }}"
-                           placeholder="Contoh: TK-00001 atau 1" required
-                           class="flex-1 min-h-[48px] px-4 rounded-xl bg-white border border-slate-300 font-mono text-sm text-[#0F172A]">
-                    <button type="submit" class="cta-primary px-5 min-h-[48px] rounded-xl text-sm font-bold">Cek Tiket</button>
-                </div>
-            </form>
-            <p class="text-xs text-[#475569]"><strong class="text-[#0F172A]">Mode Anonim Aktif:</strong> Tiket BK &amp; Kesiswaan otomatis disensor saat dilacak publik.</p>
+        <div class="text-center">
+            <h2 class="font-arch font-medium text-2xl sm:text-3xl uppercase tracking-[0.32em] text-white">
+                Lacak <span class="text-[#C5A47E]">Tiket</span>
+            </h2>
         </div>
 
-        <div class="lg:col-span-7">
-            @if(session('feedback_success'))
-                <div role="status" class="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#065F46] text-sm font-medium">
-                    {{ session('feedback_success') }}
-                </div>
-            @endif
-
-            @if(isset($ticket) && $ticket)
-                @php
-                    $isConfidential = (bool) $ticket->is_confidential;
-                    $deptName = $ticket->department?->name ?? 'Helpdesk';
-                    $petugasNama = $ticket->petugas ?: ($ticket->assignee?->name ?? 'Tim ' . $deptName);
-                @endphp
-                <div class="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-sm">
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                        <div>
-                            <span class="font-mono text-xs font-bold text-[#475569]">{{ $ticket->department?->code ?? 'SARPRAS' }}</span>
-                            @if($isConfidential)
-                                <span class="ml-2 px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-rose-50 text-[#BE123C] border border-rose-200">RAHASIA</span>
-                            @endif
-                            <h3 class="font-mono text-2xl font-bold text-[#0F172A]">{{ $ticket->kode_tiket }}</h3>
-                        </div>
-                        <span class="px-3 py-1 rounded-lg text-xs font-bold bg-blue-50 text-[#1E3A8A] border border-blue-200">{{ ucfirst($ticket->status) }}</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <!-- Left: Search Input -->
+            <div class="lg:col-span-5 space-y-5">
+                <form action="{{ route('lacak_tiket') }}" method="GET" class="space-y-3">
+                    <label for="ticket_id" class="block text-xs font-mono uppercase tracking-widest text-[#C5A47E]">
+                        Nomor atau Kode Tiket
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="ticket_id" name="ticket_id" value="{{ request('ticket_id') ?? (isset($ticket) && $ticket ? $ticket->id : '') }}"
+                               placeholder="Contoh: TK-00001 atau 1" required
+                               class="flex-1 min-h-[48px] px-4 rounded-xl bg-[#202020] border border-white/15 font-mono text-sm text-white placeholder-slate-500 focus:border-[#C5A47E] focus:outline-none">
+                        <button type="submit" class="cta-primary px-6 min-h-[48px] rounded-xl text-xs font-bold uppercase tracking-widest shrink-0">
+                            Cek Tiket
+                        </button>
                     </div>
+                </form>
 
-                    <dl class="grid grid-cols-2 gap-4 text-sm border-b border-slate-200 pb-4">
-                        <div>
-                            <dt class="text-xs font-mono text-[#475569]">Lokasi</dt>
-                            <dd class="font-semibold text-[#0F172A]">{{ $isConfidential ? 'Area Terlindungi (Privasi BK)' : ($ticket->lokasi ?? $ticket->ruangan ?? 'Umum') }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-mono text-[#475569]">Kategori</dt>
-                            <dd class="font-semibold text-[#0F172A]">{{ $isConfidential ? 'Laporan Rahasia' : ($ticket->kategori ?: 'Umum') }}</dd>
-                        </div>
-                    </dl>
+                <div class="p-4 rounded-xl bg-[#202020] border border-white/10 text-xs text-slate-300 space-y-2">
+                    <p><strong class="text-[#C5A47E]">Mode Anonim Aktif:</strong> Tiket BK &amp; Kesiswaan otomatis disensor saat dilacak publik.</p>
+                    <p>Mencari barang hilang? <a href="{{ route('barang_hilang') }}" class="text-[#C5A47E] font-semibold hover:underline">Buka Halaman Barang Hilang &rsaquo;</a></p>
+                </div>
+            </div>
 
-                    @if($isConfidential)
-                        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-[#881337]">
-                            <strong>Konten Dilindungi Privasi:</strong> Rincian laporan rahasia disembunyikan dari publik dan hanya dapat diakses oleh petugas BK / Kesiswaan berwenang.
+            <!-- Right: Ticket Result or Public Activity -->
+            <div class="lg:col-span-7">
+                @if(session('feedback_success'))
+                    <div role="status" class="mb-4 px-4 py-3 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 text-sm font-medium">
+                        {{ session('feedback_success') }}
+                    </div>
+                @endif
+
+                @if(isset($ticket) && $ticket)
+                    @php
+                        $isConfidential = (bool) $ticket->is_confidential;
+                        $deptName = $ticket->department?->name ?? 'Helpdesk';
+                        $petugasNama = $ticket->petugas ?: ($ticket->assignee?->name ?? 'Tim ' . $deptName);
+                    @endphp
+                    <div class="rounded-2xl bg-[#202020] border border-white/15 p-6 space-y-5 shadow-2xl">
+                        <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                            <div>
+                                <span class="font-mono text-xs font-bold text-[#C5A47E]">{{ $ticket->department?->code ?? 'SARPRAS' }}</span>
+                                @if($isConfidential)
+                                    <span class="ml-2 px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-rose-950 text-rose-200 border border-rose-500/40">RAHASIA</span>
+                                @endif
+                                <h3 class="font-mono text-2xl font-bold text-white">{{ $ticket->kode_tiket }}</h3>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#C5A47E]/15 text-[#C5A47E] border border-[#C5A47E]/40">{{ ucfirst($ticket->status) }}</span>
                         </div>
-                    @else
-                        <p class="text-sm text-[#0F172A]">{{ $ticket->masalah_baku ?: $ticket->masalah_asli }}</p>
-                        @if($ticket->attachments && $ticket->attachments->count() > 0)
-                            <div class="pt-3 border-t border-slate-200 space-y-2">
-                                <span class="text-xs font-mono text-[#475569] block">Dokumentasi Lampiran</span>
-                                @foreach($ticket->attachments as $att)
-                                    <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" rel="noopener noreferrer" class="block text-sm text-[#1D4ED8] hover:underline">
-                                        {{ strtoupper($att->stage) }}: {{ $att->caption ?: basename($att->file_path) }}
-                                    </a>
-                                @endforeach
+
+                        <dl class="grid grid-cols-2 gap-4 text-sm border-b border-white/10 pb-4">
+                            <div>
+                                <dt class="text-xs font-mono text-slate-400">Lokasi</dt>
+                                <dd class="font-semibold text-white">{{ $isConfidential ? 'Area Terlindungi (Privasi BK)' : ($ticket->lokasi ?? $ticket->ruangan ?? 'Umum') }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-mono text-slate-400">Kategori</dt>
+                                <dd class="font-semibold text-white">{{ $isConfidential ? 'Laporan Rahasia' : ($ticket->kategori ?: 'Umum') }}</dd>
+                            </div>
+                        </dl>
+
+                        @if($isConfidential)
+                            <div class="p-4 rounded-xl bg-rose-950/60 border border-rose-500/30 text-sm text-rose-100">
+                                <strong>Konten Dilindungi Privasi:</strong> Rincian laporan rahasia disembunyikan dari publik dan hanya dapat diakses oleh petugas BK / Kesiswaan berwenang.
+                            </div>
+                        @else
+                            <p class="text-sm text-slate-200">{{ $ticket->masalah_baku ?: $ticket->masalah_asli }}</p>
+                            @if($ticket->attachments && $ticket->attachments->count() > 0)
+                                <div class="pt-3 border-t border-white/10 space-y-2">
+                                    <span class="text-xs font-mono text-slate-400 block">Dokumentasi Lampiran</span>
+                                    @foreach($ticket->attachments as $att)
+                                        <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" rel="noopener noreferrer" class="block text-sm text-[#C5A47E] hover:underline">
+                                            {{ strtoupper($att->stage) }}: {{ $att->caption ?: basename($att->file_path) }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @endif
+
+                        @if($ticket->status === 'selesai')
+                            <div class="pt-4 border-t border-white/10">
+                                @if($ticket->feedback)
+                                    <p class="text-sm font-bold text-[#C5A47E]">Ulasan Kepuasan Pelapor (Rating {{ $ticket->feedback->rating }}/5)</p>
+                                    @if($ticket->feedback->comment)<p class="text-sm text-slate-300 italic">"{{ $ticket->feedback->comment }}"</p>@endif
+                                @else
+                                    <form action="{{ route('lacak_tiket.feedback', $ticket->id) }}" method="POST" class="flex flex-col sm:flex-row gap-2">
+                                        @csrf
+                                        <select name="rating" required aria-label="Pilih rating" class="min-h-[44px] px-3 rounded-xl bg-[#272727] border border-white/20 text-sm text-white">
+                                            <option value="5">5 / 5</option><option value="4">4 / 5</option><option value="3">3 / 5</option><option value="2">2 / 5</option><option value="1">1 / 5</option>
+                                        </select>
+                                        <input type="text" name="comment" placeholder="Tulis ulasan kepuasan..." class="flex-1 min-h-[44px] px-3 rounded-xl bg-[#272727] border border-white/20 text-sm text-white placeholder-slate-400">
+                                        <button type="submit" class="cta-primary px-4 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-widest">Kirim Rating</button>
+                                    </form>
+                                @endif
                             </div>
                         @endif
-                    @endif
 
-                    @if($ticket->status === 'selesai')
-                        <div class="pt-4 border-t border-slate-200">
-                            @if($ticket->feedback)
-                                <p class="text-sm font-bold text-[#0F172A]">Ulasan Kepuasan Pelapor (Rating {{ $ticket->feedback->rating }}/5)</p>
-                                @if($ticket->feedback->comment)<p class="text-sm text-[#475569] italic">"{{ $ticket->feedback->comment }}"</p>@endif
-                            @else
-                                <form action="{{ route('lacak_tiket.feedback', $ticket->id) }}" method="POST" class="flex flex-col sm:flex-row gap-2">
-                                    @csrf
-                                    <select name="rating" required aria-label="Pilih rating" class="min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm">
-                                        <option value="5">5 / 5</option><option value="4">4 / 5</option><option value="3">3 / 5</option><option value="2">2 / 5</option><option value="1">1 / 5</option>
-                                    </select>
-                                    <input type="text" name="comment" placeholder="Tulis ulasan kepuasan..." class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm">
-                                    <button type="submit" class="cta-primary px-4 min-h-[44px] rounded-xl text-sm font-bold">Kirim Rating</button>
-                                </form>
-                            @endif
+                        <div class="pt-3 border-t border-white/10 flex justify-between text-xs text-slate-400">
+                            <span class="font-mono">{{ $ticket->created_at->format('d M Y, H:i') }} WIB</span>
+                            <span>Petugas: <strong class="text-white">{{ $petugasNama }}</strong></span>
                         </div>
-                    @endif
-
-                    <div class="pt-3 border-t border-slate-200 flex justify-between text-xs text-[#475569]">
-                        <span class="font-mono">{{ $ticket->created_at->format('d M Y, H:i') }} WIB</span>
-                        <span>Petugas: <strong class="text-[#0F172A]">{{ $petugasNama }}</strong></span>
                     </div>
-                </div>
-            @elseif(isset($searched) && $searched)
-                <div role="alert" class="p-6 rounded-2xl border border-amber-300 bg-amber-50 text-sm text-[#78350F]">
-                    <strong>Tiket tidak ditemukan:</strong> Kode <span class="font-mono">#{{ request('ticket_id') }}</span> belum terdaftar.
-                </div>
-            @else
-                <div class="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
-                    <h3 class="font-display font-bold text-lg text-[#0F172A] pb-3 border-b border-slate-200">Aktivitas Publik Terbaru</h3>
-                    @forelse($recentTickets ?? [] as $item)
-                        <a href="{{ route('lacak_tiket', ['ticket_id' => $item->id]) }}#lacak" class="block py-3.5 border-b last:border-b-0 border-slate-200 hover:bg-slate-50 px-2 -mx-2 rounded-lg">
-                            <div class="flex justify-between text-sm">
-                                <span class="font-mono font-bold text-[#0F172A]">{{ $item->kode_tiket }} <span class="font-normal text-[#475569]">({{ $item->department?->code ?? 'SAPRAS' }})</span></span>
-                                <span class="font-mono text-xs font-bold text-[#1D4ED8]">{{ ucfirst($item->status) }}</span>
-                            </div>
-                            <p class="text-sm text-[#475569] line-clamp-1 mt-0.5">{{ $item->masalah_baku ?: $item->masalah_asli }}</p>
-                        </a>
-                    @empty
-                        <p class="text-sm text-[#475569] py-6 text-center">Belum ada laporan publik terbaru.</p>
-                    @endforelse
-                </div>
-            @endif
+                @elseif(isset($searched) && $searched)
+                    <div role="alert" class="p-6 rounded-2xl border border-[#C5A47E]/40 bg-[#202020] text-sm text-[#C5A47E]">
+                        <strong>Tiket tidak ditemukan:</strong> Kode <span class="font-mono text-white">#{{ request('ticket_id') }}</span> belum terdaftar.
+                    </div>
+                @else
+                    <div class="rounded-2xl bg-[#202020] border border-white/10 p-6 shadow-xl">
+                        <h3 class="font-arch font-medium text-lg uppercase tracking-widest text-white pb-3 border-b border-white/10">
+                            Aktivitas Publik Terbaru
+                        </h3>
+                        @forelse($recentTickets ?? [] as $item)
+                            <a href="{{ route('lacak_tiket', ['ticket_id' => $item->id]) }}#lacak" class="block py-3.5 border-b last:border-b-0 border-white/10 hover:bg-white/[0.03] px-2 -mx-2 rounded-lg transition-colors">
+                                <div class="flex justify-between text-sm">
+                                    <span class="font-mono font-bold text-white">{{ $item->kode_tiket }} <span class="font-normal text-slate-400">({{ $item->department?->code ?? 'SARPRAS' }})</span></span>
+                                    <span class="font-mono text-xs font-bold text-[#C5A47E]">{{ ucfirst($item->status) }}</span>
+                                </div>
+                                <p class="text-sm text-slate-300 line-clamp-1 mt-0.5">{{ $item->masalah_baku ?: $item->masalah_asli }}</p>
+                            </a>
+                        @empty
+                            <p class="text-sm text-slate-400 py-6 text-center">Belum ada laporan publik terbaru.</p>
+                        @endforelse
+                    </div>
+                @endif
+            </div>
         </div>
     </div>
 </section>
 
-{{-- 6. FLOATING WEB CHATBOT WIDGET --}}
+{{-- 5. FLOATING WEB CHATBOT WIDGET --}}
 <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
     <div id="web-chatbot-panel" data-lenis-prevent role="dialog" aria-labelledby="web-chatbot-title"
-         class="hidden w-[calc(100vw-2.5rem)] sm:w-[390px] h-[520px] max-h-[78vh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden overscroll-contain">
-        <div class="px-4 py-3 bg-[#0F172A] text-white flex items-center justify-between shrink-0">
-            <div>
-                <h2 id="web-chatbot-title" class="font-display font-bold text-sm">Asisten Aduanku.AI</h2>
-                <p class="text-[11px] font-mono text-emerald-300">Gemini AI Smart Router</p>
-            </div>
+         class="hidden w-[calc(100vw-2.5rem)] sm:w-[390px] h-[520px] max-h-[78vh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden overscroll-contain text-[#0F172A]">
+        <div class="px-4 py-3 bg-[#202020] text-white flex items-center justify-between shrink-0 border-b border-white/10">
+            <h2 id="web-chatbot-title" class="font-display font-bold text-sm">Asisten Aduanku.AI</h2>
             <button type="button" id="web-chatbot-close" aria-label="Tutup chat bot" class="w-9 h-9 rounded-lg border border-white/20 text-slate-200 hover:text-white">
                 <i class="fas fa-xmark" aria-hidden="true"></i>
             </button>
@@ -437,16 +471,14 @@
     </div>
 
     <button type="button" id="web-chatbot-launcher" aria-expanded="false" aria-controls="web-chatbot-panel" aria-label="Buka Chat Bot Aduanku.AI"
-            class="relative w-14 h-14 rounded-2xl bg-[#1E3A8A] hover:bg-[#1D4ED8] text-white shadow-lg flex items-center justify-center">
+            class="relative w-14 h-14 rounded-2xl bg-[#C5A47E] hover:bg-[#D4B692] text-[#181818] shadow-xl flex items-center justify-center border border-white/20">
         <i id="web-chatbot-launcher-icon" class="fas fa-robot text-xl" aria-hidden="true"></i>
-        <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#10B981] border-2 border-white" aria-hidden="true"></span>
+        <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-[#202020]" aria-hidden="true"></span>
     </button>
 </div>
 
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
-<script src="{{ asset('js/mascot.js') }}" defer></script>
 <script src="{{ asset('js/chatbot.js') }}" defer></script>
 @endpush
